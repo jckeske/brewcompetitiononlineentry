@@ -1369,6 +1369,18 @@ if ($recently_updated) {
                             </div>
                             <div class="row">
                                <div class="col col-lg-4 col-md-4 col-sm-4 col-xs-12 small">
+                                    <strong>CSV Templates</strong>
+                                </div>
+                                <div class="col col-lg-8 col-md-8 col-sm-8 col-xs-12 small">
+                                    <ul class="list-unstyled">
+                                        <li><a class="hide-loader" href="<?php echo $base_url; ?>user_docs/templates/scores_import_template_all_tables.csv" target="_blank" download>All Tables (Entry Number)</a></li>
+                                        <li><a class="hide-loader" href="<?php echo $base_url; ?>user_docs/templates/scores_import_template_all_tables_judging_number.csv" target="_blank" download>All Tables (Judging Number)</a></li>
+                                        <li><a class="hide-loader" href="<?php echo $base_url; ?>user_docs/templates/scores_import_template_per_table.csv" target="_blank" download>Per Table</a></li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="row">
+                               <div class="col col-lg-4 col-md-4 col-sm-4 col-xs-12 small">
                                     <strong>BOS Entries and Places</strong>
                                 </div>
                                 <div class="col col-lg-8 col-md-8 col-sm-8 col-xs-12 small">

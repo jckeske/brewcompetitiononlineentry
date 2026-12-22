@@ -5,7 +5,9 @@ require(LIB.'common.lib.php');
 
 // Force download of uploaded scoresheet PDF
 // Discourages random viewing of scoresheets by inputting direct URL
-if ((isset($_SESSION['loginUsername'])) && ($section == "pdf-download")) {
+// Administrators only: this address takes a plain file name, so it cannot show who owns the
+// scoresheet. Entrants use the links on their account page (output/scoresheets.output.php).
+if ((isset($_SESSION['loginUsername'])) && (isset($_SESSION['userLevel'])) && ($_SESSION['userLevel'] <= 1) && ($section == "pdf-download")) {
 
 	// $id becomes part of a filesystem path below, so it's restricted to a safe
 	// character set (no slashes, no "..") before being used at all. That alone

@@ -208,10 +208,10 @@ if ($totalRows_tables > 0) {
 <?php } ?>
 <?php } else { ?>
 <?php if ($reorder_queued) { ?>
-<p>Set the order in which the <?php echo count($rows_reorder_entries); ?> entries at this table are pulled and served. With queued judging this is the table&rsquo;s queue: every judge pair or team works down the same list. Drag a row, or use its arrow buttons, then choose <strong>Save Pull Order</strong>. The pullsheet for this table will list entries in this order, numbered in the Pull Order column.</p>
+<p>Set the order in which the <?php echo count($rows_reorder_entries); ?> entries at this table are pulled and served. With queued judging this is the table&rsquo;s queue: every judge pair or team works down the same list. Drag a row, or use its arrow buttons, then choose <strong>Save Pull Order</strong>. Entries of the same style move together unless you switch to <strong>Single Entries</strong>. The pullsheet for this table will list entries in this order, numbered in the Pull Order column.</p>
 <p class="small text-muted"><?php if ($flight_has_saved_order) { ?><span class="fa fa-check-circle text-success"></span> This table has a saved pull order. Entries added to the table since it was saved are listed last.<?php } else { ?><span class="fa fa-info-circle"></span> This table is in its default order (style, then number). Nothing changes on pullsheets until an order is saved.<?php } ?></p>
 <?php } else { ?>
-<p>Set the order in which the <?php echo count($rows_reorder_entries); ?> entries in this flight are pulled and served. Drag a row, or use its arrow buttons, then choose <strong>Save Pull Order</strong>. Pullsheets for this flight will list entries in this order, numbered in the Pull Order column.</p>
+<p>Set the order in which the <?php echo count($rows_reorder_entries); ?> entries in this flight are pulled and served. Drag a row, or use its arrow buttons, then choose <strong>Save Pull Order</strong>. Entries of the same style move together unless you switch to <strong>Single Entries</strong>. Pullsheets for this flight will list entries in this order, numbered in the Pull Order column.</p>
 <p class="small text-muted"><?php if ($flight_has_saved_order) { ?><span class="fa fa-check-circle text-success"></span> This flight has a saved pull order. Entries added to the flight since it was saved are listed last.<?php } else { ?><span class="fa fa-info-circle"></span> This flight is in its default order (style, then number). Nothing changes on pullsheets until an order is saved.<?php } ?></p>
 <?php } ?>
 <form name="flight-reorder" id="flight-reorder-form" method="post" action="<?php echo $base_url; ?>includes/process.inc.php?action=reorder&amp;dbTable=<?php echo $judging_flights_db_table; ?>">
@@ -219,7 +219,14 @@ if ($totalRows_tables > 0) {
 <input type="hidden" name="flightTable" value="<?php echo (int) $row_tables_edit['id']; ?>">
 <input type="hidden" name="flightNumber" value="<?php echo $reorder_flight; ?>">
 <input type="hidden" name="entry_order" id="flight-reorder-input" value="">
-<table class="table table-striped table-bordered" id="flight-reorder-table">
+<div class="bcoem-admin-element hidden-print" id="flight-reorder-mode">
+	<strong>Move:</strong>
+	<div class="btn-group btn-group-sm" role="group" aria-label="What the arrows and dragging move">
+		<button type="button" class="btn btn-primary" data-reorder-mode="style" aria-pressed="true" title="Arrows and dragging move every entry of a style together"><span class="fa fa-layer-group"></span> Whole Styles</button>
+		<button type="button" class="btn btn-default" data-reorder-mode="entry" aria-pressed="false" title="Arrows and dragging move one entry, for example to change the order within a style"><span class="fa fa-minus"></span> Single Entries</button>
+	</div>
+</div>
+<table class="table table-bordered" id="flight-reorder-table">
 <thead>
 	<tr>
 		<th width="1%" nowrap="nowrap">Pull Order</th>
@@ -250,7 +257,7 @@ foreach ($rows_reorder_entries as $row_reorder_entry) {
 	if (!empty($row_reorder_entry['brewABV'])) $reorder_specs[] = h($row_reorder_entry['brewABV'])."% ABV";
 	if (!empty($reorder_specs)) $reorder_info[] = "<span class=\"text-muted\">".implode(" &middot; ",$reorder_specs)."</span>";
 ?>
-	<tr draggable="true" data-entry-id="<?php echo (int) $row_reorder_entry['id']; ?>">
+	<tr draggable="true" data-entry-id="<?php echo (int) $row_reorder_entry['id']; ?>" data-style-key="<?php echo h($row_reorder_entry['brewCategorySort']."|".$row_reorder_entry['brewSubCategory']); ?>">
 		<td class="flight-reorder-position text-center"><strong><?php echo $reorder_position; ?></strong></td>
 		<td nowrap="nowrap" class="hidden-print flight-reorder-move">
 			<span class="fa fa-bars text-muted flight-reorder-handle" aria-hidden="true" title="Drag to move"></span>
@@ -282,6 +289,9 @@ foreach ($rows_reorder_entries as $row_reorder_entry) {
 #flight-reorder-table tbody tr.flight-reorder-dragging { opacity: 0.4; }
 #flight-reorder-table tbody tr.flight-reorder-moved > td { background-color: #fcf8e3; }
 #flight-reorder-table .flight-reorder-handle { margin-right: 8px; }
+/* Entries of one style read as a block: a heavier rule where the style changes, alternate shading per block */
+#flight-reorder-table tbody tr.flight-reorder-style-start > td { border-top: 2px solid #999; }
+#flight-reorder-table tbody tr.flight-reorder-style-alt > td { background-color: #f9f9f9; }
 /* Keep the four arrow buttons on one line: Bootstrap floats them, and floats don't hold a narrow cell open */
 #flight-reorder-table .flight-reorder-move { white-space: nowrap; }
 #flight-reorder-table .flight-reorder-move .btn-group { display: inline-flex; flex-wrap: nowrap; vertical-align: middle; }

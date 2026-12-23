@@ -252,7 +252,7 @@ foreach ($rows_reorder_entries as $row_reorder_entry) {
 ?>
 	<tr draggable="true" data-entry-id="<?php echo (int) $row_reorder_entry['id']; ?>">
 		<td class="flight-reorder-position text-center"><strong><?php echo $reorder_position; ?></strong></td>
-		<td nowrap="nowrap" class="hidden-print">
+		<td nowrap="nowrap" class="hidden-print flight-reorder-move">
 			<span class="fa fa-bars text-muted flight-reorder-handle" aria-hidden="true" title="Drag to move"></span>
 			<div class="btn-group btn-group-xs" role="group">
 				<button type="button" class="btn btn-default" data-move="top" title="Move to first" aria-label="Move to first"><span class="fa fa-angle-double-up"></span></button>
@@ -282,6 +282,10 @@ foreach ($rows_reorder_entries as $row_reorder_entry) {
 #flight-reorder-table tbody tr.flight-reorder-dragging { opacity: 0.4; }
 #flight-reorder-table tbody tr.flight-reorder-moved > td { background-color: #fcf8e3; }
 #flight-reorder-table .flight-reorder-handle { margin-right: 8px; }
+/* Keep the four arrow buttons on one line: Bootstrap floats them, and floats don't hold a narrow cell open */
+#flight-reorder-table .flight-reorder-move { white-space: nowrap; }
+#flight-reorder-table .flight-reorder-move .btn-group { display: inline-flex; flex-wrap: nowrap; vertical-align: middle; }
+#flight-reorder-table .flight-reorder-move .btn-group > .btn { float: none; }
 </style>
 <script src="<?php echo $js_url; ?>flight_reorder.js"></script>
 <?php } // end else (entries to reorder) ?>

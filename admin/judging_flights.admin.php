@@ -292,6 +292,9 @@ foreach ($rows_reorder_entries as $row_reorder_entry) {
 /* Entries of one style read as a block: a heavier rule where the style changes, alternate shading per block */
 #flight-reorder-table tbody tr.flight-reorder-style-start > td { border-top: 2px solid #999; }
 #flight-reorder-table tbody tr.flight-reorder-style-alt > td { background-color: #f9f9f9; }
+/* Whole Styles: only the first row of a block carries the controls (hidden, not removed, so the column keeps its width) */
+#flight-reorder-table tbody tr.flight-reorder-follower .flight-reorder-move > * { visibility: hidden; }
+#flight-reorder-table tbody tr.flight-reorder-follower > td { border-top-color: transparent; }
 /* Keep the four arrow buttons on one line: Bootstrap floats them, and floats don't hold a narrow cell open */
 #flight-reorder-table .flight-reorder-move { white-space: nowrap; }
 #flight-reorder-table .flight-reorder-move .btn-group { display: inline-flex; flex-wrap: nowrap; vertical-align: middle; }

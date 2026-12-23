@@ -119,6 +119,10 @@
 			row.classList.toggle("flight-reorder-style-start", starts);
 			row.classList.toggle("flight-reorder-style-alt", (block % 2) === 1);
 
+			// When moving whole styles, one set of controls per block is enough:
+			// keep them on the block's first row only.
+			row.classList.toggle("flight-reorder-follower", (mode === "style") && (index > 0) && !starts);
+
 			var first = (index === 0);
 			var last = (index === all.length - 1);
 
@@ -204,14 +208,17 @@
 		refresh();
 		flash(unit);
 
-		// Keep keyboard focus on the same control so it can be pressed repeatedly;
-		// if that control just became disabled (reached an end), use its opposite.
-		if (button.disabled) {
+		// Keep keyboard focus on the same control so it can be pressed repeatedly.
+		// The block's controls live on its first row, which may not be the row
+		// that was clicked; if the control just became disabled (reached an
+		// end), use its opposite.
+		var holder = unit[0];
+		var again = holder.querySelector('[data-move="' + move + '"]');
+		if (!again || again.disabled) {
 			var opposite = { up: "down", top: "down", down: "up", bottom: "up" }[move];
-			var fallback = row.querySelector('[data-move="' + opposite + '"]');
-			if (fallback) fallback.focus();
+			again = holder.querySelector('[data-move="' + opposite + '"]');
 		}
-		else button.focus();
+		if (again) again.focus();
 
 	});
 

@@ -2119,6 +2119,7 @@ $brewer_info_020 = "<strong>Ön már ki lett jelölve egy asztalhoz bírálóké
  */
 $label_not_started = "Nem kezdődött el";
 $label_in_progress = "Folyamatban";
+$label_next_in_queue = "Következő a sorban";
 $label_concluded = "Lezárult";
 $label_start = "Kezdés";
 $label_end = "Befejezés";

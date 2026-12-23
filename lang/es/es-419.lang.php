@@ -2138,6 +2138,7 @@ $brewer_info_020 = "<strong>Ya se le ha asignado una mesa como juez o comisario.
 
 $label_not_started = "No iniciado";
 $label_in_progress = "En progreso";
+$label_next_in_queue = "Siguiente en la cola";
 $label_concluded = "Concluido";
 $label_start = "Inicio";
 $label_end = "Fin";

@@ -2139,6 +2139,7 @@ $brewer_info_020 = "<strong>Vous avez déjà été assigné à une table en tant
 
 $label_not_started = "Non commencé";
 $label_in_progress = "En cours";
+$label_next_in_queue = "Suivant dans la file";
 $label_concluded = "Terminé";
 $label_start = "Début";
 $label_end = "Fin";

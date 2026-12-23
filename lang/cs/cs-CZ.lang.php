@@ -2059,6 +2059,7 @@ $brewer_info_020 = "<strong>Již jste byli přiděleni ke stolu jako rozhodčí 
 
 $label_not_started = "Nezačato";
 $label_in_progress = "Probíhá";
+$label_next_in_queue = "Další ve frontě";
 $label_concluded = "Ukončeno";
 $label_start = "Začátek";
 $label_end = "Konec";

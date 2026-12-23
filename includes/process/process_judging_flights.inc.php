@@ -54,6 +54,8 @@ if ((isset($_SERVER['HTTP_REFERER'])) && ((isset($_SESSION['loginUsername'])) &&
 			$row_existing_flight = $db_conn->getOne($prefix."judging_flights", "id");
 
 			if ($row_existing_flight) {
+				// Entry is moving here from another table/flight - drop its saved pull order position
+				flight_entry_order_clear_if_moved('id', $row_existing_flight['id'], $flightTable, $flightNumber);
 				$db_conn->where('id', $row_existing_flight['id']);
 				$result = $db_conn->update ($update_table, $data);
 			} else {
@@ -89,6 +91,8 @@ if ((isset($_SERVER['HTTP_REFERER'])) && ((isset($_SESSION['loginUsername'])) &&
 					'flightTable' => blank_to_null($flightTable),
 					'flightNumber' => blank_to_null($flightNumber)
 				);
+				// Only when the entry actually changes flights - drop its saved pull order position
+				flight_entry_order_clear_if_moved('id', $id, $flightTable, $flightNumber);
 				$db_conn->where ('id', $id);
 				$result = $db_conn->update ($update_table, $data);
 				if (!$result) {
@@ -162,6 +166,8 @@ if ((isset($_SERVER['HTTP_REFERER'])) && ((isset($_SESSION['loginUsername'])) &&
 				$row_existing_flight = $db_conn->getOne($prefix."judging_flights", "id");
 
 				if ($row_existing_flight) {
+					// Entry is moving here from another table/flight - drop its saved pull order position
+					flight_entry_order_clear_if_moved('id', $row_existing_flight['id'], $flightTable, $flightNumber);
 					$db_conn->where('id', $row_existing_flight['id']);
 					$result = $db_conn->update ($update_table, $data);
 				} else {
@@ -239,6 +245,123 @@ if ((isset($_SERVER['HTTP_REFERER'])) && ((isset($_SESSION['loginUsername'])) &&
 		} // end foreach
 
 		if ($errors) $updateGoTo = $_POST['relocate']."&msg=3";
+		$updateGoTo = prep_redirect_link($updateGoTo);
+		$redirect_go_to = sprintf("Location: %s", $updateGoTo);
+
+	}
+
+	/**
+	 * Manual pull order: save (or reset) the order in which the entries of one
+	 * flight are pulled. Posted from the reorder view in judging_flights.admin.php.
+	 *
+	 * The flight's membership is always read from the database, never trusted from
+	 * the form: posted ids that don't belong to the flight are ignored, and any
+	 * member the form didn't send (e.g. an entry flighted in another tab while this
+	 * screen was open) is appended after the posted ones in its current order. That
+	 * keeps the save from ever failing just because the screen was slightly stale,
+	 * and every member always ends up with a unique position 1..N.
+	 *
+	 * Queued judging doesn't divide a table into flights, so there the order is the
+	 * table's queue: it covers every entry at the table, whatever flight number its
+	 * row happens to carry (rows left over from before a switch to queued judging
+	 * can still say flight 2 or 3).
+	 */
+	if ($action == "reorder") {
+
+		$reorder_whole_table = ((isset($_SESSION['jPrefsQueued'])) && ($_SESSION['jPrefsQueued'] == "Y"));
+
+		$flightTable = (isset($_POST['flightTable'])) ? (int) sterilize($_POST['flightTable']) : 0;
+		$flightNumber = (isset($_POST['flightNumber'])) ? (int) sterilize($_POST['flightNumber']) : 0;
+		if ($reorder_whole_table) $flightNumber = 1;
+		$update_table = $prefix."judging_flights";
+
+		// Which rows this save covers
+		$scope_sql = "flightTable = ?";
+		$scope_params = array($flightTable);
+		if (!$reorder_whole_table) {
+			$scope_sql .= " AND flightNumber = ?";
+			$scope_params[] = $flightNumber;
+		}
+
+		if (($flightTable < 1) || ($flightNumber < 1) || (!flight_entry_order_ready())) $errors = TRUE;
+
+		elseif (isset($_POST['reset_order'])) {
+
+			// Back to the default (style, then judging/entry number) order
+			try {
+				$db_conn->rawQuery(sprintf("UPDATE `%s` SET flightEntryOrder = NULL WHERE %s", $update_table, $scope_sql), $scope_params);
+				if ($db_conn->getLastErrno() !== 0) $errors = TRUE;
+			} catch (Exception $e) {
+				$errors = TRUE;
+			}
+
+			if ($errors) $error_output[] = $db_conn->getLastError();
+
+		}
+
+		else {
+
+			// Current members of the flight, in their current effective order
+			$query_members = sprintf("SELECT flightEntryID FROM `%s` WHERE %s AND flightEntryID IS NOT NULL ORDER BY flightEntryOrder IS NULL ASC, flightEntryOrder ASC, id ASC", $update_table, $scope_sql);
+			$rows_members = $db_conn->rawQuery($query_members, $scope_params);
+
+			$member_ids = array();
+			if ($rows_members) {
+				foreach ($rows_members as $row_members) $member_ids[(int) $row_members['flightEntryID']] = TRUE;
+			}
+
+			// Posted order ("12,3,7"), reduced to this flight's members, first occurrence wins
+			$ordered_ids = array();
+			$posted_ids = (isset($_POST['entry_order'])) ? explode(",", (string) $_POST['entry_order']) : array();
+			foreach ($posted_ids as $posted_id) {
+				$posted_id = (int) trim($posted_id);
+				if ((isset($member_ids[$posted_id])) && (!isset($ordered_ids[$posted_id]))) $ordered_ids[$posted_id] = TRUE;
+			}
+
+			// Nothing usable was posted (script didn't run, or the flight is empty) -
+			// report it rather than silently freezing whatever order is on file.
+			if (empty($ordered_ids)) $errors = TRUE;
+
+			else {
+
+				// Members the form didn't know about go after the posted ones
+				foreach ($member_ids as $member_id => $member_flag) {
+					if (!isset($ordered_ids[$member_id])) $ordered_ids[$member_id] = TRUE;
+				}
+
+				// One statement for the whole flight, so a failure can't leave it half-renumbered
+				$case_sql = "";
+				$case_params = array();
+				$in_params = array();
+				$position = 0;
+
+				foreach ($ordered_ids as $ordered_id => $ordered_flag) {
+					$position++;
+					$case_sql .= " WHEN ? THEN ?";
+					$case_params[] = $ordered_id;
+					$case_params[] = $position;
+					$in_params[] = $ordered_id;
+				}
+
+				$query_reorder = sprintf("UPDATE `%s` SET flightEntryOrder = CASE flightEntryID%s ELSE flightEntryOrder END WHERE %s AND flightEntryID IN (%s)", $update_table, $case_sql, $scope_sql, implode(",", array_fill(0, count($in_params), "?")));
+
+				try {
+					$db_conn->rawQuery($query_reorder, array_merge($case_params, $scope_params, $in_params));
+					if ($db_conn->getLastErrno() !== 0) $errors = TRUE;
+				} catch (Exception $e) {
+					$errors = TRUE;
+				}
+
+				if ($errors) $error_output[] = $db_conn->getLastError();
+
+			}
+
+		}
+
+		// Back to the reorder view for this flight (or the flights list if the post was unusable)
+		if (($flightTable > 0) && ($flightNumber > 0)) $updateGoTo = $base_url."index.php?section=admin&go=judging_flights&filter=define&action=edit&id=".$flightTable."&flight=".$flightNumber;
+		else $updateGoTo = $base_url."index.php?section=admin&go=judging_flights";
+		$updateGoTo .= ($errors) ? "&msg=3" : "&msg=2";
 		$updateGoTo = prep_redirect_link($updateGoTo);
 		$redirect_go_to = sprintf("Location: %s", $updateGoTo);
 

@@ -398,6 +398,7 @@ CREATE TABLE `baseline_judging_flights` (
   `flightEntryID` mediumtext DEFAULT NULL COMMENT 'array of ids of each entry from the brewing table',
   `flightRound` int(11) DEFAULT NULL,
   `flightPlanning` tinyint(1) DEFAULT NULL,
+  `flightEntryOrder` int(11) DEFAULT NULL COMMENT 'Manual pull order position of the entry within its flight; NULL for default order.',
   PRIMARY KEY (`id`)
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

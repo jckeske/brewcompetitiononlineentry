@@ -4481,6 +4481,95 @@ function table_exists($table_name, $bypass_cache = false) {
 	return $cache[$cache_key];
 }
 
+/**
+ * Manual pull order (judging_flights.flightEntryOrder).
+ *
+ * Returns TRUE when the flightEntryOrder column is available. The column is
+ * added by the installer and by run_update.php; if neither has run yet (code
+ * deployed ahead of the update script), it is added here on first use so that
+ * no screen ever queries or writes a column that isn't there. Checked once per
+ * request.
+ */
+function flight_entry_order_ready() {
+
+	static $ready = null;
+	if ($ready !== null) return $ready;
+
+	require(CONFIG.'config.php');
+	$flights_table = $prefix."judging_flights";
+
+	$ready = FALSE;
+	if (!table_exists($flights_table)) return $ready;
+
+	try {
+
+		$db_conn = new MysqliDb($connection);
+		$db_conn->where('table_schema', $database);
+		$db_conn->where('table_name', $flights_table);
+		$db_conn->where('column_name', 'flightEntryOrder');
+		$row_column = $db_conn->getOne('information_schema.columns', 'COUNT(*) AS count');
+
+		if (($row_column) && ($row_column['count'] > 0)) $ready = TRUE;
+
+		else {
+			$db_conn->rawQuery(sprintf("ALTER TABLE `%s` ADD `flightEntryOrder` INT(11) NULL DEFAULT NULL COMMENT 'Manual pull order position of the entry within its flight; NULL for default order.';", $flights_table));
+			$ready = ($db_conn->getLastErrno() === 0);
+		}
+
+	} catch (Exception $e) {
+		$ready = FALSE;
+	}
+
+	return $ready;
+
+}
+
+/**
+ * Manual pull order (judging_flights.flightEntryOrder).
+ *
+ * Call immediately BEFORE updating a judging_flights row's flightTable and/or
+ * flightNumber. If the row is about to land on a different table or flight,
+ * its saved position is cleared: a position only means something within the
+ * flight it was saved for, and carrying it over would collide with an entry
+ * already holding that position at the destination. A cleared entry simply
+ * prints after the ordered ones until the flight is reordered again.
+ *
+ * @param string $match_column 'id' (judging_flights row id) or 'flightEntryID'
+ * @param mixed  $match_value  value to match in that column
+ * @param mixed  $new_table    flightTable the row is about to be given
+ * @param mixed  $new_flight   flightNumber the row is about to be given; omit
+ *                             when only the table is changing
+ */
+function flight_entry_order_clear_if_moved($match_column, $match_value, $new_table, $new_flight = NULL) {
+
+	if (!in_array($match_column, array('id','flightEntryID'), TRUE)) return;
+	if (!flight_entry_order_ready()) return;
+
+	require(CONFIG.'config.php');
+
+	try {
+
+		$db_conn = new MysqliDb($connection);
+
+		// $match_column is restricted to the two literals above - safe to splice as an identifier.
+		$sql = sprintf("UPDATE `%s` SET flightEntryOrder = NULL WHERE `%s` = ? AND flightEntryOrder IS NOT NULL AND (NOT (flightTable <=> ?)", $prefix."judging_flights", $match_column);
+		$params = array($match_value, $new_table);
+
+		if ($new_flight !== NULL) {
+			$sql .= " OR NOT (flightNumber <=> ?)";
+			$params[] = $new_flight;
+		}
+
+		$sql .= ")";
+
+		$db_conn->rawQuery($sql, $params);
+
+	} catch (Exception $e) {
+		// Never let pull-order housekeeping block the flight/table save itself.
+	}
+
+}
+
 function judge_assignment($uid, $loc_id) {
 	// Get judge table assignments by locations
 	require(CONFIG.'config.php');

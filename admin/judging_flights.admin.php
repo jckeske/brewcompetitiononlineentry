@@ -260,12 +260,12 @@ foreach ($rows_reorder_entries as $row_reorder_entry) {
 	<tr draggable="true" data-entry-id="<?php echo (int) $row_reorder_entry['id']; ?>" data-style-key="<?php echo h($row_reorder_entry['brewCategorySort']."|".$row_reorder_entry['brewSubCategory']); ?>">
 		<td class="flight-reorder-position text-center"><strong><?php echo $reorder_position; ?></strong></td>
 		<td nowrap="nowrap" class="hidden-print flight-reorder-move">
-			<span class="fa fa-bars text-muted flight-reorder-handle" aria-hidden="true" title="Drag to move"></span>
-			<div class="btn-group btn-group-xs" role="group">
-				<button type="button" class="btn btn-default" data-move="top" title="Move to first" aria-label="Move to first"><span class="fa fa-angle-double-up"></span></button>
-				<button type="button" class="btn btn-default" data-move="up" title="Move up" aria-label="Move up"><span class="fa fa-angle-up"></span></button>
-				<button type="button" class="btn btn-default" data-move="down" title="Move down" aria-label="Move down"><span class="fa fa-angle-down"></span></button>
-				<button type="button" class="btn btn-default" data-move="bottom" title="Move to last" aria-label="Move to last"><span class="fa fa-angle-double-down"></span></button>
+			<span class="fa fa-grip-vertical flight-reorder-handle" aria-hidden="true" title="Drag to move"></span>
+			<div class="btn-group flight-reorder-arrows" role="group">
+				<button type="button" class="btn btn-default" data-move="top" title="Move to first" aria-label="Move to first"><span class="fa fa-arrows-up-to-line" aria-hidden="true"></span></button>
+				<button type="button" class="btn btn-default" data-move="up" title="Move up" aria-label="Move up"><span class="fa fa-arrow-up" aria-hidden="true"></span></button>
+				<button type="button" class="btn btn-default" data-move="down" title="Move down" aria-label="Move down"><span class="fa fa-arrow-down" aria-hidden="true"></span></button>
+				<button type="button" class="btn btn-default" data-move="bottom" title="Move to last" aria-label="Move to last"><span class="fa fa-arrows-down-to-line" aria-hidden="true"></span></button>
 			</div>
 		</td>
 		<td><?php echo h($row_reorder_entry['brewJudgingNumber']); if ($row_reorder_entry['brewReceived'] != 1) echo " <span class=\"label label-warning\" title=\"Not marked as received - will not print on pullsheets until it is\">Not received</span>"; ?></td>
@@ -288,7 +288,19 @@ foreach ($rows_reorder_entries as $row_reorder_entry) {
 #flight-reorder-table tbody tr { cursor: move; }
 #flight-reorder-table tbody tr.flight-reorder-dragging { opacity: 0.4; }
 #flight-reorder-table tbody tr.flight-reorder-moved > td { background-color: #fcf8e3; }
-#flight-reorder-table .flight-reorder-handle { margin-right: 8px; }
+#flight-reorder-table > tbody > tr > td { vertical-align: middle; }
+#flight-reorder-table .flight-reorder-handle { margin-right: 6px; padding: 7px 5px; border-radius: 4px; color: #aab2bd; cursor: grab; vertical-align: middle; }
+#flight-reorder-table tbody tr:hover .flight-reorder-handle { color: #56616f; background-color: rgba(0,0,0,0.06); }
+#flight-reorder-table .flight-reorder-arrows { border-radius: 6px; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+#flight-reorder-table .flight-reorder-arrows > .btn { width: 30px; height: 28px; padding: 0; font-size: 12px; line-height: 26px; color: #47525f !important; background-color: #fff; border-color: #cfd6de; transition: background-color .12s, color .12s, border-color .12s; }
+#flight-reorder-table .flight-reorder-arrows > .btn:first-child { border-top-left-radius: 6px; border-bottom-left-radius: 6px; }
+#flight-reorder-table .flight-reorder-arrows > .btn:last-child { border-top-right-radius: 6px; border-bottom-right-radius: 6px; }
+/* The end jumps are the less common action: slightly quieter than the single steps */
+#flight-reorder-table .flight-reorder-arrows > .btn[data-move="top"], #flight-reorder-table .flight-reorder-arrows > .btn[data-move="bottom"] { color: #7b8794 !important; background-color: #f6f8fa; }
+#flight-reorder-table .flight-reorder-arrows > .btn:hover:not([disabled]), #flight-reorder-table .flight-reorder-arrows > .btn:focus:not([disabled]) { color: #fff !important; background-color: #337ab7; border-color: #2e6da4; z-index: 2; outline: 0; }
+#flight-reorder-table .flight-reorder-arrows > .btn:focus:not([disabled]) { box-shadow: 0 0 0 2px rgba(51,122,183,0.35); }
+#flight-reorder-table .flight-reorder-arrows > .btn:active:not([disabled]) { background-color: #286090; }
+#flight-reorder-table .flight-reorder-arrows > .btn[disabled] { color: #c5ccd3 !important; background-color: #f6f8fa; opacity: 1; box-shadow: none; }
 /* Entries of one style read as a block: a heavier rule where the style changes, alternate shading per block */
 #flight-reorder-table tbody tr.flight-reorder-style-start > td { border-top: 2px solid #999; }
 #flight-reorder-table tbody tr.flight-reorder-style-alt > td { background-color: #f9f9f9; }

@@ -493,9 +493,16 @@ $(document).ready(function() {
         "sDom": 'rt',
         "bStateSave" : false,
         "bLengthChange" : false,
-        "aaSorting": [[2,'asc'],[1,'asc']],
+        <?php
+        // List the table the way its pullsheet does when it has a saved pull
+        // order, so scores can be keyed in straight down the paper sheet.
+        $score_pull_order = table_pull_order($id);
+        ?>
+        "aaSorting": <?php echo ($score_pull_order['ordered']) ? "[[0,'asc']]" : "[[2,'asc'],[1,'asc']]"; ?>,
         "bProcessing" : false,
         "aoColumns": [
+            <?php if ($score_pull_order['ordered']) echo "null,"; ?>
+
             null,
             null,
             null,
@@ -509,6 +516,9 @@ $(document).ready(function() {
 <table class="table table-responsive table-striped table-bordered" id="sortable">
 <thead>
     <tr>
+        <?php if ($score_pull_order['ordered']) { ?>
+        <th width="8%" nowrap="nowrap">Pull Order</th>
+        <?php } ?>
         <th width="10%">Entry</th>
         <th width="10%">Judging</th>
         <th class="hidden-xs hidden-sm">Style</th>
@@ -568,6 +578,12 @@ $(document).ready(function() {
         <input type="hidden" name="bid<?php echo $eid; ?>" value="<?php echo $bid; ?>" />
         <input type="hidden" name="scoreTable<?php echo $eid; ?>" value="<?php echo $id; ?>" />
         <input type="hidden" name="scoreType<?php echo $eid; ?>" value="<?php echo $scoreType; ?>" />
+        <?php if ($score_pull_order['ordered']) { ?>
+        <td data-order="<?php echo (isset($score_pull_order['rank'][(int) $eid])) ? (int) $score_pull_order['rank'][(int) $eid] : 999999; ?>"><?php
+            if (isset($score_pull_order['number'][(int) $eid])) echo "<strong>".(int) $score_pull_order['number'][(int) $eid]."</strong>";
+            if (($_SESSION['jPrefsQueued'] == "N") && (isset($score_pull_order['flight'][(int) $eid]))) echo " <small class=\"text-muted\">Flight ".(int) $score_pull_order['flight'][(int) $eid]."</small>";
+        ?></td>
+        <?php } ?>
         <td><?php echo $entry_number; ?></td>
         <td><?php echo $judging_number; ?></td>
         <td class="hidden-xs hidden-sm"><?php echo $style_display; ?></td>

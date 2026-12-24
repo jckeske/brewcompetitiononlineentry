@@ -427,6 +427,7 @@ if ($setup_free_access == TRUE) {
 			`flightNumber` int(8) DEFAULT NULL,
 			`flightEntryID` int(11) DEFAULT NULL COMMENT 'id of entry from the brewing table',
 			`flightRound` int(8) DEFAULT NULL,
+			`flightEntryOrder` int(11) DEFAULT NULL COMMENT 'Manual pull order position of the entry within its flight; NULL for default order.',
 			PRIMARY KEY (`id`),
 			UNIQUE KEY `flightEntryID` (`flightEntryID`)
 			) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_unicode_ci;

@@ -655,6 +655,14 @@ if (($action == "default") && ($filter == "default")) {
 
                 }
 
+                // Build pull order link (queued judging: one queue order per table; with
+                // flights it is set per flight, from the Add/edit flights screen below)
+                if (($_SESSION['jPrefsQueued'] == "Y") && (flight_count($row_tables['id'],1))) {
+                    $manage_tables_default_tbody .= "<a href=\"".$base_url."index.php?section=admin&amp;go=judging_flights&amp;filter=define&amp;action=edit&amp;id=".$row_tables['id']."&amp;flight=1\" data-toggle=\"tooltip\" data-placement=\"top\" title=\"Set the pull order for Table ".h($row_tables['tableNumber']).": ".h($row_tables['tableName'])."\">";
+                    $manage_tables_default_tbody .= "<span class=\"fa fa-lg fa-sort-amount-asc\"></span>";
+                    $manage_tables_default_tbody .= "</a> ";
+                }
+
                 // Build flight link
                 if (($_SESSION['jPrefsQueued'] == "N") && (flight_count($row_tables['id'],1))) {
                     $manage_tables_default_tbody .= "<a href=\"".$base_url."index.php?section=admin&amp;go=judging_flights&amp;filter=define&amp;action=edit&amp;id=".$row_tables['id']."\" data-toggle=\"tooltip\" data-placement=\"top\" title=\"Add/edit flights for Table ".h($row_tables['tableNumber']).": ".h($row_tables['tableName'])."\">";

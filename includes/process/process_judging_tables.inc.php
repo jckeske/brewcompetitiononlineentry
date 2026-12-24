@@ -235,6 +235,8 @@ if ((isset($_SERVER['HTTP_REFERER'])) && ((isset($_SESSION['loginUsername'])) &&
 
 					$update_table = $prefix."judging_flights";
 					$data = array('flightTable' => $row_table['id']);
+					// Entry is changing tables - drop its saved pull order position
+					flight_entry_order_clear_if_moved('flightEntryID', $row_entries['id'], $row_table['id']);
 					$db_conn->where ('flightEntryID', $row_entries['id']);
 					$result = $db_conn->update ($update_table, $data);
 					if (!$result) {
@@ -431,6 +433,8 @@ if ((isset($_SERVER['HTTP_REFERER'])) && ((isset($_SESSION['loginUsername'])) &&
 
 						$update_table = $prefix."judging_flights";
 						$data = array('flightTable' => $id);
+						// Entry is changing tables - drop its saved pull order position
+						flight_entry_order_clear_if_moved('flightEntryID', $row_entries['id'], $id);
 						$db_conn->where ('flightEntryID', $row_entries['id']);
 						$result = $db_conn->update ($update_table, $data);
 						if (!$result) {
@@ -630,6 +634,8 @@ if ((isset($_SERVER['HTTP_REFERER'])) && ((isset($_SESSION['loginUsername'])) &&
 
 						$update_table = $prefix."judging_flights";
 						$data = array('flightTable' => $row_table_styles['id']);
+						// Entry is changing tables - drop its saved pull order position
+						flight_entry_order_clear_if_moved('flightEntryID', $id, $row_table_styles['id']);
 						$db_conn->where ('flightEntryID', $id);
 						$result = $db_conn->update ($update_table, $data);
 						if (!$result) {

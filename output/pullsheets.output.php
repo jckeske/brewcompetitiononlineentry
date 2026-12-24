@@ -192,6 +192,86 @@ if (table_exists($judging_flights_db_table)) {
 	}
 }
 
+/**
+ * Manual pull order (judging_flights.flightEntryOrder, set on Admin > Define/Edit
+ * Flights > Pull Order). Sourced from the same one-time judging_flights fetch
+ * above - which selects every column - so no extra query is needed, and an
+ * install whose table doesn't have the column yet simply has no saved orders.
+ *
+ * $flight_has_pull_order_ps: "tableID|flightNumber" => TRUE for every flight
+ * with at least one saved position.
+ * $table_has_pull_order_ps: tableID => TRUE for every table with at least one
+ * saved position. Used in queued judging, where a table isn't divided into
+ * flights and the saved order is the table's queue.
+ */
+$flight_has_pull_order_ps = array();
+$table_has_pull_order_ps = array();
+foreach ($flight_by_entry_id_ps as $row_flight_ps) {
+	if ((isset($row_flight_ps['flightEntryOrder'])) && ($row_flight_ps['flightEntryOrder'] !== "")) {
+		$flight_has_pull_order_ps[$row_flight_ps['flightTable'].'|'.$row_flight_ps['flightNumber']] = TRUE;
+		$table_has_pull_order_ps[$row_flight_ps['flightTable']] = TRUE;
+	}
+}
+
+/**
+ * Takes the rows of ONE flight, in the default order they were built in (each
+ * array('id' => entry id, 'html' => the finished <tr>)), and returns their HTML.
+ * Pass NULL as $flight for queued judging: the rows are then the whole table's,
+ * and the table's saved queue order applies regardless of flight number.
+ *
+ * No saved order for the flight: rows are returned exactly as given, so default
+ * output is unchanged. Otherwise rows are put in their saved positions as one
+ * list across styles; entries with no position (flighted after the order was
+ * saved) follow, keeping their default order. The row's blank "Pull Order"
+ * cell is then filled in with its sequence number.
+ */
+$order_flight_rows_ps = function(array $rows, $table_id, $flight) use ($flight_by_entry_id_ps, $flight_has_pull_order_ps, $table_has_pull_order_ps) {
+
+	$whole_table = ($flight === NULL);
+	$has_order = ($whole_table) ? (!empty($table_has_pull_order_ps[$table_id])) : (!empty($flight_has_pull_order_ps[$table_id.'|'.$flight]));
+
+	if (!$has_order) {
+		$html = "";
+		foreach ($rows as $row) $html .= $row['html'];
+		return $html;
+	}
+
+	foreach ($rows as $seq => $row) {
+		$row_flight = $flight_by_entry_id_ps[$row['id']] ?? null;
+		$position = null;
+		// A position only counts for the table/flight it was saved for
+		if (($row_flight) && ($row_flight['flightTable'] == $table_id) && (($whole_table) || ($row_flight['flightNumber'] == $flight)) && (isset($row_flight['flightEntryOrder'])) && ($row_flight['flightEntryOrder'] !== "")) $position = (int) $row_flight['flightEntryOrder'];
+		$rows[$seq]['position'] = $position;
+		$rows[$seq]['seq'] = $seq;
+	}
+
+	usort($rows, function($a, $b) {
+		if (($a['position'] === null) !== ($b['position'] === null)) return ($a['position'] === null) ? 1 : -1;
+		if ($a['position'] !== $b['position']) return $a['position'] <=> $b['position'];
+		return $a['seq'] <=> $b['seq'];
+	});
+
+	// The blank "Pull Order" cell every row starts with (queued rows leave the <p> empty)
+	$blank_pull_cells = array("<tr><td><p>&nbsp;</p></td>", "<tr><td><p></p></td>");
+	$html = "";
+	$pull_number = 0;
+
+	foreach ($rows as $row) {
+		$pull_number++;
+		$row_html = $row['html'];
+		foreach ($blank_pull_cells as $blank_pull_cell) {
+			if (strpos($row_html, $blank_pull_cell) === 0) {
+				$row_html = "<tr><td><p>".$pull_number."</p></td>".substr($row_html, strlen($blank_pull_cell));
+				break;
+			}
+		}
+		$html .= $row_html;
+	}
+
+	return $html;
+
+};
+
 // Mirrors get_table_info(1,"count_total",...) - sums received-entry counts
 // across every style at a table, from the batched maps above.
 $table_entry_count_ps = function($table_styles_csv) use ($styles_by_id_ps, $count_by_style_ps) {
@@ -1381,7 +1461,9 @@ elseif (($go != "judging_scores_bos") && ($go != "mini_bos") && ($go != "all_ent
 						$table_flight_datatables .= "\"sDom\": 'rt',";
 						$table_flight_datatables .= "\"bStateSave\" : false,";
 						$table_flight_datatables .= "\"bLengthChange\" : false,";
-						$table_flight_datatables .= "\"aaSorting\": [[2,'asc'],[1,'asc']],";
+						// A saved queue (pull) order is applied server-side below - don't let DataTables re-sort it away
+						if (($filter != "mini_bos") && (!empty($table_has_pull_order_ps[$row_tables['id']]))) $table_flight_datatables .= "\"aaSorting\": [],";
+						else $table_flight_datatables .= "\"aaSorting\": [[2,'asc'],[1,'asc']],";
 						$table_flight_datatables .= "\"bProcessing\" : false,";
 						$table_flight_datatables .= "\"aoColumns\": [";
 						$table_flight_datatables .= "null,";
@@ -1405,6 +1487,8 @@ elseif (($go != "judging_scores_bos") && ($go != "mini_bos") && ($go != "all_ent
 						$table_flight .= "<tbody>";
 
 						$table_flight_tbody = "";
+						// Rows of this table, collected in default order, then emitted in queue (pull) order
+						$queue_rows_ps = array();
 
 						$a = explode(",", $row_tables['tableStyles']);
 
@@ -1444,6 +1528,8 @@ elseif (($go != "judging_scores_bos") && ($go != "mini_bos") && ($go != "all_ent
 								$entry_flight_round = $flight_by_entry_id_ps[$row_entries['id']]['flightRound'] ?? null;
 
 								if ((!empty($row_entries['brewCategorySort'])) && (check_flight_round($entry_flight_round, $round))) {
+
+									$queue_row_start_ps = strlen($table_flight_tbody);
 
 									$table_flight_tbody .= "<tr>";
 									$table_flight_tbody .= "<td>";
@@ -1541,13 +1627,16 @@ elseif (($go != "judging_scores_bos") && ($go != "mini_bos") && ($go != "all_ent
 									$table_flight_tbody .= "</td>";
 									$table_flight_tbody .= "</tr>";
 
+									$queue_rows_ps[] = array('id' => $row_entries['id'], 'html' => substr($table_flight_tbody, $queue_row_start_ps));
+
 								}
 
 							}
 
 						} // end foreach
 
-						$table_flight .= $table_flight_tbody;
+						// Queued judging: the saved order is the table's queue. Mini-BOS is left in its default order.
+						$table_flight .= $order_flight_rows_ps($queue_rows_ps, $row_tables['id'], (($filter == "mini_bos") ? 0 : NULL));
 						$table_flight .= "</tbody>";
 						$table_flight .= "</table>";
 
@@ -1621,7 +1710,9 @@ elseif (($go != "judging_scores_bos") && ($go != "mini_bos") && ($go != "all_ent
 					$table_flight_datatables .= "\"sDom\": 'rt',";
 					$table_flight_datatables .= "\"bStateSave\" : false,";
 					$table_flight_datatables .= "\"bLengthChange\" : false,";
-					$table_flight_datatables .= "\"aaSorting\": [[2,'asc'],[1,'asc']],";
+					// A saved queue (pull) order is applied server-side below - don't let DataTables re-sort it away
+					if (($filter != "mini_bos") && (!empty($table_has_pull_order_ps[$row_tables['id']]))) $table_flight_datatables .= "\"aaSorting\": [],";
+					else $table_flight_datatables .= "\"aaSorting\": [[2,'asc'],[1,'asc']],";
 					$table_flight_datatables .= "\"bProcessing\" : false,";
 					$table_flight_datatables .= "\"aoColumns\": [";
 					$table_flight_datatables .= "null,";
@@ -1645,6 +1736,8 @@ elseif (($go != "judging_scores_bos") && ($go != "mini_bos") && ($go != "all_ent
 					$table_flight .= "<tbody>";
 
 					$table_flight_tbody = "";
+					// Rows of this table, collected in default order, then emitted in queue (pull) order
+					$queue_rows_ps = array();
 
 					$a = explode(",", $row_tables['tableStyles']);
 
@@ -1680,6 +1773,8 @@ elseif (($go != "judging_scores_bos") && ($go != "mini_bos") && ($go != "all_ent
 								$entry_flight_round = $flight_by_entry_id_ps[$row_entries['id']]['flightRound'] ?? null;
 
 								if ((!empty($row_entries['brewCategorySort'])) && (check_flight_round($entry_flight_round, $round))) {
+
+									$queue_row_start_ps = strlen($table_flight_tbody);
 
 									$table_flight_tbody .= "<tr>";
 									$table_flight_tbody .= "<td>";
@@ -1778,6 +1873,8 @@ elseif (($go != "judging_scores_bos") && ($go != "mini_bos") && ($go != "all_ent
 									$table_flight_tbody .= "</td>";
 									$table_flight_tbody .= "</tr>";
 
+									$queue_rows_ps[] = array('id' => $row_entries['id'], 'html' => substr($table_flight_tbody, $queue_row_start_ps));
+
 								}
 
 							}
@@ -1786,7 +1883,8 @@ elseif (($go != "judging_scores_bos") && ($go != "mini_bos") && ($go != "all_ent
 
 					} // end foreach
 
-					$table_flight .= $table_flight_tbody;
+					// Queued judging: the saved order is the table's queue. Mini-BOS is left in its default order.
+					$table_flight .= $order_flight_rows_ps($queue_rows_ps, $row_tables['id'], (($filter == "mini_bos") ? 0 : NULL));
 					$table_flight .= "</tbody>";
 					$table_flight .= "</table>";
 					$table_flight .= "<div style=\"page-break-after:always;\"></div>";
@@ -2132,7 +2230,9 @@ elseif (($go != "judging_scores_bos") && ($go != "mini_bos") && ($go != "all_ent
 						$table_flight_datatables .= "\"sDom\": 'rt',";
 						$table_flight_datatables .= "\"bStateSave\" : false,";
 						$table_flight_datatables .= "\"bLengthChange\" : false,";
-						$table_flight_datatables .= "\"aaSorting\": [[2,'asc'],[1,'asc']],";
+						// A saved manual pull order is applied server-side below - don't let DataTables re-sort it away
+						if (!empty($flight_has_pull_order_ps[$row_tables['id'].'|'.$i])) $table_flight_datatables .= "\"aaSorting\": [],";
+						else $table_flight_datatables .= "\"aaSorting\": [[2,'asc'],[1,'asc']],";
 						$table_flight_datatables .= "\"bProcessing\" : false,";
 						$table_flight_datatables .= "\"aoColumns\": [";
 						$table_flight_datatables .= "null,";
@@ -2155,6 +2255,9 @@ elseif (($go != "judging_scores_bos") && ($go != "mini_bos") && ($go != "all_ent
 						$table_flight .= $table_flight_thead;
 						$table_flight .= "</thead>";
 						$table_flight .= "<tbody>";
+
+						// Rows of this flight, collected in default order, then emitted in pull order
+						$flight_rows_ps = array();
 
 						$a = explode(",", $row_tables['tableStyles']);
 						//print_r($a);
@@ -2283,11 +2386,13 @@ elseif (($go != "judging_scores_bos") && ($go != "mini_bos") && ($go != "all_ent
 
 								}
 
-								$table_flight .= $table_flight_tbody;
+								if ($table_flight_tbody !== "") $flight_rows_ps[] = array('id' => $row_entries['id'], 'html' => $table_flight_tbody);
 
 							}
 
 						} // end foreach
+
+						$table_flight .= $order_flight_rows_ps($flight_rows_ps, $row_tables['id'], $i);
 
 						$table_flight .= "</tbody>";
 						$table_flight .= "</table>";
@@ -2428,7 +2533,9 @@ elseif (($go != "judging_scores_bos") && ($go != "mini_bos") && ($go != "all_ent
 					$table_flight_datatables .= "\"sDom\": 'rt',";
 					$table_flight_datatables .= "\"bStateSave\" : false,";
 					$table_flight_datatables .= "\"bLengthChange\" : false,";
-					$table_flight_datatables .= "\"aaSorting\": [[2,'asc'],[1,'asc']],";
+					// A saved manual pull order is applied server-side below - don't let DataTables re-sort it away
+					if (!empty($flight_has_pull_order_ps[$row_tables['id'].'|'.$i])) $table_flight_datatables .= "\"aaSorting\": [],";
+					else $table_flight_datatables .= "\"aaSorting\": [[2,'asc'],[1,'asc']],";
 					$table_flight_datatables .= "\"bProcessing\" : false,";
 					$table_flight_datatables .= "\"aoColumns\": [";
 					$table_flight_datatables .= "null,";
@@ -2451,6 +2558,9 @@ elseif (($go != "judging_scores_bos") && ($go != "mini_bos") && ($go != "all_ent
 					$table_flight .= "</thead>";
 					$table_flight .= "<tbody>";
 				}
+
+				// Rows of this flight, collected in default order, then emitted in pull order
+				$flight_rows_ps = array();
 
 				$a = explode(",", $row_tables['tableStyles']);
 				//print_r($a);
@@ -2623,13 +2733,17 @@ elseif (($go != "judging_scores_bos") && ($go != "mini_bos") && ($go != "all_ent
 
 							}
 
-							$table_flight .= $table_flight_tbody;
+							if ($table_flight_tbody !== "") $flight_rows_ps[] = array('id' => $row_entries['id'], 'html' => $table_flight_tbody);
 
 						}
 
 					} // if (!empty($row_entries))
 
 				} // end foreach
+
+				// Mini-BOS merges every flight into one table re-sorted by style, so a
+				// per-flight pull order doesn't apply there - flight 0 never has one.
+				$table_flight .= $order_flight_rows_ps($flight_rows_ps, $row_tables['id'], (($filter == "mini_bos") ? 0 : $i));
 
 				if ($filter != "mini_bos") {
 					$table_flight .= "</tbody>";

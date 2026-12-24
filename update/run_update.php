@@ -5994,6 +5994,18 @@ if (!check_update("assignTeam", $prefix."judging_assignments")) {
 
 }
 
+if (!check_update("flightEntryOrder", $prefix."judging_flights")) {
+
+	$sql = sprintf("ALTER TABLE `%s` ADD `flightEntryOrder` INT(11) NULL DEFAULT NULL COMMENT 'Manual pull order position of the entry within its flight; NULL for default order.';", $prefix."judging_flights");
+	$result = $db_conn->rawQuery($sql);
+	if ($db_conn->getLastErrno() === 0) $v3300_update .= "<li>Added the ability for an admin to set the pull order of entries within a flight (Admin &gt; Judging Tables &gt; Define/Edit Flights), honored on pullsheets.</li>";
+	else {
+		$v3300_update .= "<li class=\"text-danger\">Pull order column NOT added to the judging_flights table.</li>";
+		$error_count++;
+	}
+
+}
+
 if (!check_update("brewBottlesPromised", $prefix."brewing")) {
 
 	$sql = sprintf("ALTER TABLE `%s` ADD `brewBottlesPromised` TINYINT(3) UNSIGNED NULL DEFAULT NULL COMMENT 'Number of bottles the brewer states they are sending for this entry.';", $prefix."brewing");

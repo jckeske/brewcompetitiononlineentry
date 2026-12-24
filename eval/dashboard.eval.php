@@ -474,7 +474,8 @@ if ((!$admin) && (!empty($table_has_pull_order_eval)) && (isset($_SESSION['user_
 	}
 
 	// Teammates: judges sharing this judge's team at the table. Without queued
-	// judging a flight is a team, so sharing a flight counts too.
+	// judging, a judge who has no team at the table is teamed with the other
+	// judges on the same flight.
 	if (table_exists($judging_assignments_db_table)) {
 
 		$db_conn->where('assignment', 'J');
@@ -491,7 +492,7 @@ if ((!$admin) && (!empty($table_has_pull_order_eval)) && (isset($_SESSION['user_
 		foreach ($rows_pull_assign_eval as $row_pull_assign_eval) {
 			if ($row_pull_assign_eval['bid'] == $_SESSION['user_id']) continue;
 			$pull_table_key = $row_pull_assign_eval['assignTable'];
-			if (((!empty($row_pull_assign_eval['assignTeam'])) && (isset($my_teams_pull[$pull_table_key][$row_pull_assign_eval['assignTeam']]))) || ((!$queued) && (!empty($row_pull_assign_eval['assignFlight'])) && (isset($my_flights_pull[$pull_table_key][$row_pull_assign_eval['assignFlight']])))) $teammates_by_table_eval[$pull_table_key][$row_pull_assign_eval['bid']] = TRUE;
+			if (((!empty($row_pull_assign_eval['assignTeam'])) && (isset($my_teams_pull[$pull_table_key][$row_pull_assign_eval['assignTeam']]))) || ((!$queued) && (empty($my_teams_pull[$pull_table_key])) && (!empty($row_pull_assign_eval['assignFlight'])) && (isset($my_flights_pull[$pull_table_key][$row_pull_assign_eval['assignFlight']])))) $teammates_by_table_eval[$pull_table_key][$row_pull_assign_eval['bid']] = TRUE;
 		}
 
 	}

@@ -4594,10 +4594,16 @@ function flight_entry_order_clear_if_moved($match_column, $match_value, $new_tab
  * outside the team has started. Entries other judges have started are labelled
  * as in progress so two teams aren't sent to the same entry.
  *
+ * $classes may override the CSS classes: 'row' (the next entry's row), 'next'
+ * and 'in_progress' (the two labels).
+ *
  * Returns array('html' => rows with a leading Pull Order cell, 'next' => the
  * next entry's number or NULL).
  */
-function pull_order_dashboard_rows(array $rows, $by_flight, $highlight, $label_next, $label_in_progress) {
+function pull_order_dashboard_rows(array $rows, $by_flight, $highlight, $label_next, $label_in_progress, array $classes = array()) {
+
+	// Defaults suit the Bootstrap 3 admin pages; the public (Bootstrap 5) dashboard passes its own
+	$classes = array_merge(array('row' => 'success', 'next' => 'label label-success', 'in_progress' => 'label label-default'), $classes);
 
 	foreach ($rows as $seq => $row) $rows[$seq]['seq'] = $seq;
 
@@ -4645,11 +4651,11 @@ function pull_order_dashboard_rows(array $rows, $by_flight, $highlight, $label_n
 		$row_class = "";
 
 		if ($key === $next_key) {
-			$cell .= "<br><span class=\"label label-success\">".$label_next."</span>";
-			$row_class = "success";
+			$cell .= "<br><span class=\"".$classes['next']."\">".$label_next."</span>";
+			$row_class = $classes['row'];
 		}
 		elseif (($highlight) && ($row['eligible']) && (!$row['mine_done']) && ($row['others_started'])) {
-			$cell .= "<br><span class=\"label label-default\">".$label_in_progress."</span>";
+			$cell .= "<br><span class=\"".$classes['in_progress']."\">".$label_in_progress."</span>";
 		}
 
 		// Split the row's opening <tr ...> from its cells so the Pull Order cell can lead

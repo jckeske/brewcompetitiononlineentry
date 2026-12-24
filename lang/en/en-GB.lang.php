@@ -2122,6 +2122,7 @@ $brewer_info_020 = "<strong>You have already been assigned to a table as a judge
  */
 $label_not_started = "Not Started";
 $label_in_progress = "In Progress";
+$label_next_in_queue = "Next in Queue";
 $label_concluded = "Concluded";
 $label_start = "Start";
 $label_end = "End";

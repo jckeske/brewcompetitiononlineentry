@@ -4571,6 +4571,117 @@ function flight_entry_order_clear_if_moved($match_column, $match_value, $new_tab
 }
 
 /**
+ * Judging dashboard: put one table's finished rows in pull order and mark
+ * which entry a judge should take next.
+ *
+ * Each row: array(
+ *   'html'            => the finished <tr>...</tr>,
+ *   'number'          => entry/judging number as displayed (anchor name),
+ *   'flight'          => flight number, or NULL when not known,
+ *   'position'        => saved pull position, or NULL when none,
+ *   'eligible'        => TRUE when the viewing judge may score it,
+ *   'mine_done'       => TRUE when the viewing judge has submitted it,
+ *   'team_started'    => TRUE when a teammate has a draft/evaluation for it,
+ *   'others_started'  => TRUE when a judge outside the team has one,
+ * ) - given in the dashboard's default build order.
+ *
+ * Order: with $by_flight (non-queued judging), by flight then position; in
+ * queued judging, by position across the whole table. Entries with no saved
+ * position follow, keeping their default order.
+ *
+ * Next (only when $highlight): the first entry the judge may score and hasn't,
+ * that a teammate has already started; failing that, the first one nobody
+ * outside the team has started. Entries other judges have started are labelled
+ * as in progress so two teams aren't sent to the same entry.
+ *
+ * $classes may override the CSS classes: 'row' (the next entry's row), 'next'
+ * and 'in_progress' (the two labels).
+ *
+ * Returns array('html' => rows with a leading Pull Order cell, 'next' => the
+ * next entry's number or NULL).
+ */
+function pull_order_dashboard_rows(array $rows, $by_flight, $highlight, $label_next, $label_in_progress, array $classes = array()) {
+
+	// Defaults suit the Bootstrap 3 admin pages; the public (Bootstrap 5) dashboard passes its own
+	$classes = array_merge(array('row' => 'success', 'next' => 'label label-success', 'in_progress' => 'label label-default'), $classes);
+
+	foreach ($rows as $seq => $row) $rows[$seq]['seq'] = $seq;
+
+	usort($rows, function($a, $b) use ($by_flight) {
+		if ($by_flight) {
+			$fa = ($a['flight'] === NULL) ? PHP_INT_MAX : (int) $a['flight'];
+			$fb = ($b['flight'] === NULL) ? PHP_INT_MAX : (int) $b['flight'];
+			if ($fa !== $fb) return $fa <=> $fb;
+		}
+		if (($a['position'] === NULL) !== ($b['position'] === NULL)) return ($a['position'] === NULL) ? 1 : -1;
+		if ($a['position'] !== $b['position']) return $a['position'] <=> $b['position'];
+		return $a['seq'] <=> $b['seq'];
+	});
+
+	$next_key = NULL;
+
+	if ($highlight) {
+		foreach ($rows as $key => $row) {
+			if (($row['eligible']) && (!$row['mine_done']) && ($row['team_started'])) { $next_key = $key; break; }
+		}
+		if ($next_key === NULL) {
+			foreach ($rows as $key => $row) {
+				if (($row['eligible']) && (!$row['mine_done']) && (!$row['others_started'])) { $next_key = $key; break; }
+			}
+		}
+	}
+
+	$html = "";
+	$pull_number = 0;
+	$sort_number = 0;
+	$current_flight = FALSE;
+
+	foreach ($rows as $key => $row) {
+
+		// Numbering restarts with each flight, matching that flight's pullsheet
+		if (($by_flight) && ($row['flight'] !== $current_flight)) {
+			$current_flight = $row['flight'];
+			$pull_number = 0;
+		}
+
+		$pull_number++;
+		$sort_number++;
+
+		$cell = "<strong>".$pull_number."</strong>";
+		$row_class = "";
+
+		if ($key === $next_key) {
+			$cell .= "<br><span class=\"".$classes['next']."\">".$label_next."</span>";
+			$row_class = $classes['row'];
+		}
+		elseif (($highlight) && ($row['eligible']) && (!$row['mine_done']) && ($row['others_started'])) {
+			$cell .= "<br><span class=\"".$classes['in_progress']."\">".$label_in_progress."</span>";
+		}
+
+		// Split the row's opening <tr ...> from its cells so the Pull Order cell can lead
+		$row_html = $row['html'];
+		$open_end = strpos($row_html, ">");
+		$open_tag = substr($row_html, 0, $open_end + 1);
+		$cells = substr($row_html, $open_end + 1);
+
+		if ($row_class !== "") {
+			if (strpos($open_tag, "class=\"") !== FALSE) $open_tag = str_replace("class=\"", "class=\"".$row_class." ", $open_tag);
+			else $open_tag = "<tr class=\"".$row_class."\">";
+		}
+
+		// data-order keeps the column sortable back into this exact sequence
+		$html .= $open_tag."<td class=\"text-center\" data-order=\"".$sort_number."\">".$cell."</td>".$cells;
+
+	}
+
+	return array(
+		'html' => $html,
+		'next' => ($next_key !== NULL) ? $rows[$next_key]['number'] : NULL
+	);
+
+}
+
+/**
  * Manual pull order (judging_flights.flightEntryOrder).
  *
  * The saved pull order of one table, for anything other than the pullsheets

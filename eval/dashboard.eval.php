@@ -430,6 +430,75 @@ if (($admin) && (check_update("evalDraft", $prefix."evaluation"))) {
 	}
 }
 
+/**
+ * Pull order (judging_flights.flightEntryOrder, set on Admin > Pull Order).
+ * When a table has a saved pull order, its list here follows it instead of the
+ * default style/number sort, and judges are shown which entry to take next.
+ * Tables with no saved order are untouched.
+ *
+ * Everything needed is fetched once here, not per table or per entry.
+ */
+if (!isset($label_next_in_queue)) $label_next_in_queue = "Next in Queue";
+
+// Each entry's flight row (newest wins if an entry somehow has two - same
+// tie-break the pullsheets use). SELECT * so an install without the column
+// yet simply has no saved orders.
+$pull_flight_by_eid_eval = array();
+$table_has_pull_order_eval = array();
+if (table_exists($prefix."judging_flights")) {
+	$db_conn->orderBy('id', 'DESC');
+	$rows_pull_flights_eval = $db_conn->get($prefix."judging_flights");
+	foreach ($rows_pull_flights_eval as $row_pull_flight_eval) {
+		if (($row_pull_flight_eval['flightEntryID'] === NULL) || (isset($pull_flight_by_eid_eval[$row_pull_flight_eval['flightEntryID']]))) continue;
+		$pull_flight_by_eid_eval[$row_pull_flight_eval['flightEntryID']] = $row_pull_flight_eval;
+		if ((isset($row_pull_flight_eval['flightEntryOrder'])) && ($row_pull_flight_eval['flightEntryOrder'] !== "")) $table_has_pull_order_eval[$row_pull_flight_eval['flightTable']] = TRUE;
+	}
+}
+
+// Judges only: who has started each entry (submitted evaluations plus
+// in-progress drafts), and who the viewing judge's teammates are at each table.
+$started_by_eid_eval = array();
+$teammates_by_table_eval = array();
+if ((!$admin) && (!empty($table_has_pull_order_eval)) && (isset($_SESSION['user_id']))) {
+
+	foreach ($eval_scores as $eval_score_pull) {
+		$started_by_eid_eval[$eval_score_pull['eid']][$eval_score_pull['judge_id']] = TRUE;
+	}
+
+	if (check_update("evalDraft", $prefix."evaluation")) {
+		$db_conn->where('evalDraft', 1);
+		$rows_pull_drafts_eval = $db_conn->get($prefix."evaluation", null, "eid, evalJudgeInfo");
+		foreach ($rows_pull_drafts_eval as $row_pull_draft_eval) {
+			$started_by_eid_eval[$row_pull_draft_eval['eid']][$row_pull_draft_eval['evalJudgeInfo']] = TRUE;
+		}
+	}
+
+	// Teammates: judges sharing this judge's team at the table. Without queued
+	// judging, a judge who has no team at the table is teamed with the other
+	// judges on the same flight.
+	if (table_exists($judging_assignments_db_table)) {
+
+		$db_conn->where('assignment', 'J');
+		$rows_pull_assign_eval = $db_conn->get($judging_assignments_db_table, null, "assignTable, bid, assignTeam, assignFlight");
+
+		$my_teams_pull = array();
+		$my_flights_pull = array();
+		foreach ($rows_pull_assign_eval as $row_pull_assign_eval) {
+			if ($row_pull_assign_eval['bid'] != $_SESSION['user_id']) continue;
+			if (!empty($row_pull_assign_eval['assignTeam'])) $my_teams_pull[$row_pull_assign_eval['assignTable']][$row_pull_assign_eval['assignTeam']] = TRUE;
+			if ((!$queued) && (!empty($row_pull_assign_eval['assignFlight']))) $my_flights_pull[$row_pull_assign_eval['assignTable']][$row_pull_assign_eval['assignFlight']] = TRUE;
+		}
+
+		foreach ($rows_pull_assign_eval as $row_pull_assign_eval) {
+			if ($row_pull_assign_eval['bid'] == $_SESSION['user_id']) continue;
+			$pull_table_key = $row_pull_assign_eval['assignTable'];
+			if (((!empty($row_pull_assign_eval['assignTeam'])) && (isset($my_teams_pull[$pull_table_key][$row_pull_assign_eval['assignTeam']]))) || ((!$queued) && (empty($my_teams_pull[$pull_table_key])) && (!empty($row_pull_assign_eval['assignFlight'])) && (isset($my_flights_pull[$pull_table_key][$row_pull_assign_eval['assignFlight']])))) $teammates_by_table_eval[$pull_table_key][$row_pull_assign_eval['bid']] = TRUE;
+		}
+
+	}
+
+}
+
 $total_scored_entries_count = 0;
 $total_entries_count = 0;
 $status_sidebar_table_info = "";
@@ -546,7 +615,12 @@ if ($totalRows_table_assignments > 0) {
 
 				$table_assignment_pre .= "<table id=\"table-".$random."\" class=\"table table-condensed table-striped table-bordered table-responsive\">";
 				$table_assignment_pre .= "<thead>";
+				// Pull order: rows of this table are collected below, then emitted in the saved order
+				$table_pull_ordered_eval = (!empty($table_has_pull_order_eval[$tbl_id]));
+				$pull_rows_eval = array();
+
 				$table_assignment_pre .= "<tr>";
+				if ($table_pull_ordered_eval) $table_assignment_pre .= "<th width=\"1%\" nowrap>".$label_pull_order."</th>";
 				$table_assignment_pre .= "<th width=\"5%\" nowrap>".$label_number."</th>";
 				$table_assignment_pre .= "<th width=\"20%\" class=\"hidden-xs\">".$label_style."</th>";
 				$table_assignment_pre .= "<th width=\"20%\">".$label_info."</th>";
@@ -562,9 +636,10 @@ if ($totalRows_table_assignments > 0) {
 					\"sDom\": 'rt',
 					\"bStateSave\" : false,
 					\"bLengthChange\" : false,
-					\"aaSorting\": [[1,'asc'],[0,'asc']],
+					\"aaSorting\": ".(($table_pull_ordered_eval) ? "[]" : "[[1,'asc'],[0,'asc']]").",
 					\"bProcessing\" : false,
 					\"aoColumns\": [
+						".(($table_pull_ordered_eval) ? "null," : "")."
 						null,
 						null,
 						null,
@@ -834,6 +909,7 @@ if ($totalRows_table_assignments > 0) {
 					            
 					            // Build table data
 					            if (($judging_open) || ($table_session_open) || ($admin) || ($scored_by_user)) {
+					            	$pull_row_start_eval = strlen($table_assignment_data);
 						            if ($add_disabled) $table_assignment_data .= "<tr class=\"text-muted\">";
 						            elseif ((!$queued) && (!$add_disabled) && (!$admin)) $table_assignment_data .= "<tr class=\"text-primary\">";
 						            else $table_assignment_data .= "<tr>";
@@ -861,6 +937,29 @@ if ($totalRows_table_assignments > 0) {
 						        	$table_assignment_data .= "<td>".$notes."</td>";
 						        	$table_assignment_data .= "<td>".$eval_place_actions.$actions."</td>";
 						            $table_assignment_data .= "</tr>";
+
+						            if ($table_pull_ordered_eval) {
+						            	$pull_flight_row_eval = $pull_flight_by_eid_eval[$row_entries['id']] ?? NULL;
+						            	if (($pull_flight_row_eval) && ($pull_flight_row_eval['flightTable'] != $tbl_id)) $pull_flight_row_eval = NULL;
+						            	$pull_started_eval = $started_by_eid_eval[$row_entries['id']] ?? array();
+						            	$pull_team_started_eval = FALSE;
+						            	$pull_others_started_eval = FALSE;
+						            	foreach ($pull_started_eval as $pull_started_judge_eval => $pull_started_flag_eval) {
+						            		if ((isset($_SESSION['user_id'])) && ($pull_started_judge_eval == $_SESSION['user_id'])) continue;
+						            		if (isset($teammates_by_table_eval[$tbl_id][$pull_started_judge_eval])) $pull_team_started_eval = TRUE;
+						            		else $pull_others_started_eval = TRUE;
+						            	}
+						            	$pull_rows_eval[] = array(
+						            		'html' => substr($table_assignment_data, $pull_row_start_eval),
+						            		'number' => $number,
+						            		'flight' => (($pull_flight_row_eval) && ($pull_flight_row_eval['flightNumber'] !== NULL)) ? (int) $pull_flight_row_eval['flightNumber'] : NULL,
+						            		'position' => (($pull_flight_row_eval) && (isset($pull_flight_row_eval['flightEntryOrder'])) && ($pull_flight_row_eval['flightEntryOrder'] !== "")) ? (int) $pull_flight_row_eval['flightEntryOrder'] : NULL,
+						            		'eligible' => ((!$admin) && (($queued) || (!empty($user_flight)))),
+						            		'mine_done' => (bool) $scored_by_user,
+						            		'team_started' => $pull_team_started_eval,
+						            		'others_started' => $pull_others_started_eval
+						            	);
+						            }
 						        }
 
 						        // Check to see if any judges have more than one evaluation for this
@@ -890,7 +989,19 @@ if ($totalRows_table_assignments > 0) {
 
 				} // end foreach
 
-				if (empty($table_assignment_data)) $table_assignment_data .= "<tr><td colspan=\"4\">".$evaluation_info_016."</td></tr>";
+				// Pull order: re-emit this table's rows in the saved order, each led by a Pull
+				// Order cell. Judges also get the next entry to take marked, while the table
+				// is still open for evaluations.
+				if (($table_pull_ordered_eval) && (!empty($pull_rows_eval))) {
+
+					$pull_ordered_eval = pull_order_dashboard_rows($pull_rows_eval, (!$queued), ((!$admin) && (!$disable_add_edit) && (($judging_open) || ($table_session_open))), $label_next_in_queue, $label_in_progress);
+					$table_assignment_data = $pull_ordered_eval['html'];
+
+					if ($pull_ordered_eval['next'] !== NULL) $table_assignment_pre = "<p class=\"eval-next-in-queue\"><span class=\"label label-success\">".$label_next_in_queue."</span> <a href=\"#".$pull_ordered_eval['next']."\"><strong>".$pull_ordered_eval['next']."</strong></a></p>".$table_assignment_pre;
+
+				}
+
+				if (empty($table_assignment_data)) $table_assignment_data .= "<tr><td colspan=\"".(($table_pull_ordered_eval) ? "5" : "4")."\">".$evaluation_info_016."</td></tr>";
 				
 				$table_assignment_post .= "</tbody>";
 				$table_assignment_post .= "</table>";

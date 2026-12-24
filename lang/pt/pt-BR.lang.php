@@ -2126,6 +2126,7 @@ $brewer_info_020 = "<strong>Você já foi designado para uma mesa como juiz ou s
 
 $label_not_started = "Não iniciado";
 $label_in_progress = "Em andamento";
+$label_next_in_queue = "Próximo na fila";
 $label_concluded = "Concluído";
 $label_start = "Início";
 $label_end = "Fim";

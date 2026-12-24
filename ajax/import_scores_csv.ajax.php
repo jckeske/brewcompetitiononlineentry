@@ -406,10 +406,11 @@ foreach ($rows as $row_num => $row) {
         'data' => array(
             'bid' => (int)$row_entry['brewBrewerID'],
             'scoreTable' => (int)$target_table['id'],
-            'scoreType' => $target_table['tableStylePairs'][$row_entry['pair']],
-            'scoreMiniBOS' => $minibos_value
+            'scoreType' => $target_table['tableStylePairs'][$row_entry['pair']]
         )
     );
+    // Columns missing from the file leave what is already stored alone
+    if ($minibos_found) $plan[$eid]['data']['scoreMiniBOS'] = $minibos_value;
     if ($score_found) $plan[$eid]['data']['scoreEntry'] = $score_value;
     if ($place_found) $plan[$eid]['data']['scorePlace'] = $place_value;
 
@@ -474,6 +475,7 @@ foreach ($plan as $plan_eid => $plan_row) {
     }
     else {
         $plan_row['data']['eid'] = $plan_eid;
+        if (!isset($plan_row['data']['scoreMiniBOS'])) $plan_row['data']['scoreMiniBOS'] = 0;
         if ($db_conn->insert($scores_db_table, $plan_row['data'])) $imported++;
         else $failed[] = 'Row '.$plan_row['row'].': The database insert failed for entry '.sprintf('%06d', $plan_eid).'.';
     }

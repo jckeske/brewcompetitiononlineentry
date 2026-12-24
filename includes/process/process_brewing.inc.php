@@ -627,6 +627,8 @@ if ((isset($_SERVER['HTTP_REFERER'])) && ((isset($_SESSION['loginUsername'])) &&
 		// if there's an entry limit imposed on the table.
 		if ($result) {
 			if ($row_table_planning['jPrefsTablePlanning'] == 1) table_limit($row_style_name['id'],1);
+			// If the entry's style is already at a table, put the entry there too
+			judging_flights_sync($db_conn->getInsertId());
 		}
 
 		else {
@@ -1065,6 +1067,10 @@ if ((isset($_SERVER['HTTP_REFERER'])) && ((isset($_SESSION['loginUsername'])) &&
 				}
 
 			}
+
+			// Catches an entry just marked as received whose style is already at a table
+			judging_flights_sync($id);
+
 		}
 
 		else {
@@ -1292,6 +1298,9 @@ if ((isset($_SERVER['HTTP_REFERER'])) && ((isset($_SESSION['loginUsername'])) &&
 
 		}
 
+		// Entries just marked as received join the table that has their style
+		judging_flights_sync();
+
 		if (!empty($error_output)) $_SESSION['error_output'] = $error_output;
 
 		if ($errors) $redirect = $base_url."index.php?section=admin&go=entries&msg=3";
@@ -1378,6 +1387,9 @@ if ((isset($_SERVER['HTTP_REFERER'])) && ((isset($_SESSION['loginUsername'])) &&
 
 		if ($errors) $redirect = $base_url."index.php?section=admin&go=entries&msg=3".$bulk_action_redirect_qs;
 		else $redirect = $base_url."index.php?section=admin&go=entries&msg=21".$bulk_action_redirect_qs;
+
+		// Entries just marked as received join the table that has their style
+		judging_flights_sync();
 		$redirect = prep_redirect_link($redirect);
 		$redirect_go_to = sprintf("Location: %s", $redirect);
 

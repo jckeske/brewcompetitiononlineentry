@@ -121,6 +121,41 @@ $label_not_archived = "No Archivado";
 $label_admin_table_awards_display = "Visualización de Premios por Mesa/Categoría";
 $archive_text_024 = "Cuando está deshabilitado, solo se muestran los resultados de Best of Show para este archivo; los lugares individuales por mesa/categoría quedan ocultos (\"El Ganador se Lleva Todo\").";
 
+// -------------------- Judging Scores CSV Import --------------------
+
+$judging_scores_csv_all_tables_format = "Formato CSV para Todas las Mesas";
+$judging_scores_csv_all_table_hint = "Si usa números de evaluación, use un archivo con encabezados y reemplace <code>entry_number</code> por <code>judging_number</code>.";
+$judging_scores_csv_judging_number_example_label = "Ejemplo con Número de Evaluación:";
+$judging_scores_csv_then_label = "luego";
+$judging_scores_csv_example_label = "Ejemplo:";
+$judging_scores_csv_download_all_template_entry = "Descargar plantilla para todas las mesas (número de entrada)";
+$judging_scores_csv_download_all_template_judging = "Descargar plantilla para todas las mesas (número de evaluación)";
+$judging_scores_csv_all_upload_help = "Use el botón de abajo para elegir su archivo CSV y comenzar la carga.";
+$judging_scores_csv_upload_button = "Subir CSV";
+$judging_scores_csv_import_from_csv = "Importar desde CSV";
+$judging_scores_csv_single_upload_help = "Suba un archivo CSV para importar en bloque puntajes, puestos y estado de Mini-BOS para las entradas de esta mesa.";
+$judging_scores_csv_format_label = "Formato:";
+$judging_scores_csv_single_judging_hint = "Si usa números de evaluación, use un archivo con encabezados: <code>judging_number,score,place,mini_bos</code>";
+$judging_scores_csv_download_per_table_template = "Descargar plantilla por mesa";
+$judging_scores_csv_field_rules = "Use número de entrada o número de evaluación. <code>place</code> admite 1-4 o <code>HM</code>. <code>mini_bos</code> admite <code>Y</code>/<code>1</code>.";
+$judging_scores_csv_select_file_label = "Seleccionar archivo CSV:";
+$judging_scores_csv_import_button = "Importar";
+$judging_scores_csv_close_button = "Cerrar";
+$judging_scores_csv_msg_select_file_first = "Primero seleccione un archivo CSV.";
+$judging_scores_csv_msg_importing = "Importando...";
+$judging_scores_csv_msg_uploading = "Subiendo...";
+$judging_scores_csv_msg_processing = "Procesando...";
+$judging_scores_csv_msg_unexpected_response = "Respuesta inesperada del servidor.";
+$judging_scores_csv_msg_session_expired = "La sesión ha expirado. Actualice la página e inicie sesión nuevamente.";
+$judging_scores_csv_msg_error_label = "Error:";
+$judging_scores_csv_msg_import_complete = "Importación completada.";
+$judging_scores_csv_word_validated = "validados";
+$judging_scores_csv_word_inserted = "insertados";
+$judging_scores_csv_word_updated = "actualizados";
+$judging_scores_csv_word_skipped = "omitidos";
+$judging_scores_csv_msg_issues = "Problemas:";
+$judging_scores_csv_msg_ajax_error = "Error AJAX. Inténtelo de nuevo.";
+
 // -------------------- Barcode Check-In --------------------
 
 // -------------------- Hero Images --------------------

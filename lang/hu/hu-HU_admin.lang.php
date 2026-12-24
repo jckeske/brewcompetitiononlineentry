@@ -121,6 +121,41 @@ $label_not_archived = "Nincs archiválva";
 $label_admin_table_awards_display = "Asztal/kategória díjak megjelenítése";
 $archive_text_024 = "Ha le van tiltva, ehhez az archívumhoz csak a Best of Show eredmények jelennek meg; az egyéni asztal/kategória helyezések rejtve maradnak (\"a győztes mindent visz\").";
 
+// -------------------- Judging Scores CSV Import --------------------
+
+$judging_scores_csv_all_tables_format = "CSV formátum az összes asztalhoz";
+$judging_scores_csv_all_table_hint = "Ha bírálati számokat használ, használjon fejlécet tartalmazó fájlt, és cserélje az <code>entry_number</code> mezőt <code>judging_number</code> mezőre.";
+$judging_scores_csv_judging_number_example_label = "Bírálati szám példa:";
+$judging_scores_csv_then_label = "majd";
+$judging_scores_csv_example_label = "Példa:";
+$judging_scores_csv_download_all_template_entry = "Sablon letöltése minden asztalhoz (nevezési szám)";
+$judging_scores_csv_download_all_template_judging = "Sablon letöltése minden asztalhoz (bírálati szám)";
+$judging_scores_csv_all_upload_help = "Az alábbi gombbal válassza ki a CSV fájlt, majd indítsa az importálást.";
+$judging_scores_csv_upload_button = "CSV feltöltése";
+$judging_scores_csv_import_from_csv = "Importálás CSV-ből";
+$judging_scores_csv_single_upload_help = "Töltsön fel egy CSV fájlt az asztal tételeihez tartozó pontszámok, helyezések és Mini-BOS állapotok tömeges importálásához.";
+$judging_scores_csv_format_label = "Formátum:";
+$judging_scores_csv_single_judging_hint = "Ha bírálati számokat használ, használjon fejlécet tartalmazó fájlt: <code>judging_number,score,place,mini_bos</code>";
+$judging_scores_csv_download_per_table_template = "Asztalonkénti sablon letöltése";
+$judging_scores_csv_field_rules = "Nevezési számot vagy bírálati számot használhat. A <code>place</code> értéke 1-4 vagy <code>HM</code> lehet. A <code>mini_bos</code> értéke <code>Y</code>/<code>1</code> lehet.";
+$judging_scores_csv_select_file_label = "CSV fájl kiválasztása:";
+$judging_scores_csv_import_button = "Importálás";
+$judging_scores_csv_close_button = "Bezárás";
+$judging_scores_csv_msg_select_file_first = "Először válasszon ki egy CSV fájlt.";
+$judging_scores_csv_msg_importing = "Importálás...";
+$judging_scores_csv_msg_uploading = "Feltöltés...";
+$judging_scores_csv_msg_processing = "Feldolgozás...";
+$judging_scores_csv_msg_unexpected_response = "Váratlan szerverválasz.";
+$judging_scores_csv_msg_session_expired = "A munkamenet lejárt. Frissítse az oldalt, majd jelentkezzen be újra.";
+$judging_scores_csv_msg_error_label = "Hiba:";
+$judging_scores_csv_msg_import_complete = "Importálás befejezve.";
+$judging_scores_csv_word_validated = "ellenőrizve";
+$judging_scores_csv_word_inserted = "beszúrva";
+$judging_scores_csv_word_updated = "frissítve";
+$judging_scores_csv_word_skipped = "kihagyva";
+$judging_scores_csv_msg_issues = "Problémák:";
+$judging_scores_csv_msg_ajax_error = "AJAX hiba. Próbáld újra.";
+
 // -------------------- Barcode Check-In --------------------
 
 // -------------------- Hero Images --------------------

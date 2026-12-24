@@ -128,6 +128,33 @@ $totalRows_entry_count = total_paid_received($go,0);
         </ul>
     </div>
     <?php } ?>
+    <?php if (($action == "default") && ($dbTable == "default")) { ?>
+    <div class="btn-group" role="group">
+        <button type="button" class="btn btn-default" id="csv-import-toggle-all"><span class="fa fa-upload"></span> Import All Scores from CSV</button>
+    </div>
+    <?php } ?>
+    <?php if ((($action == "add") || ($action == "edit")) && ($id != "default") && ($dbTable == "default")) { ?>
+    <div class="btn-group" role="group">
+        <button type="button" class="btn btn-primary" id="csv-import-toggle"><span class="fa fa-upload"></span> <?php echo $judging_scores_csv_import_from_csv; ?></button>
+    </div>
+    <div class="well well-sm hidden-print" id="csv-import-panel" style="display:none; margin-top: 15px; margin-bottom: 0;">
+        <p><?php echo $judging_scores_csv_single_upload_help; ?></p>
+        <p class="small"><strong><?php echo $judging_scores_csv_format_label; ?></strong> <code>entry_number,score,place,mini_bos</code></p>
+        <p class="small"><?php echo $judging_scores_csv_single_judging_hint; ?></p>
+        <p class="small"><strong><?php echo $judging_scores_csv_example_label; ?></strong> <code>000212,38,1,N</code> <code>000275,35,2,Y</code> <code>000310,31,,N</code></p>
+        <p class="small"><a class="hide-loader" href="<?php echo $ajax_url; ?>import_scores_csv.ajax.php?template=table&amp;id=<?php echo (int) $id; ?>" target="_blank" download><?php echo $judging_scores_csv_download_per_table_template; ?></a></p>
+        <p class="small"><?php echo $judging_scores_csv_field_rules; ?></p>
+        <div class="form-group">
+            <label for="csv_file"><?php echo $judging_scores_csv_select_file_label; ?></label>
+            <input type="file" id="csv_file" name="csv_file" accept=".csv,.txt" class="form-control" />
+        </div>
+        <div class="form-group">
+            <button type="button" class="btn btn-primary" id="csv-import-submit"><span class="fa fa-upload"></span> <?php echo $judging_scores_csv_import_button; ?></button>
+            <button type="button" class="btn btn-default" id="csv-import-cancel"><?php echo $judging_scores_csv_close_button; ?></button>
+        </div>
+        <div id="csv-import-result" style="display:none;margin-top:10px;"></div>
+    </div>
+    <?php } ?>
     <?php if ($id == "default") { ?>
     <!-- Postion 4: Print Button Dropdown Group -->
     <div class="btn-group hidden-xs hidden-sm" role="group">
@@ -159,6 +186,21 @@ $totalRows_entry_count = total_paid_received($go,0);
 ?>
 <?php if ($dbTable == "default") { ?>
 <p id="score-entered-status-default">Scores have been entered for <?php echo $totalRows_scores; ?> of <?php echo $totalRows_entry_count; ?> entries marked as paid and received.</p>
+<?php if ($action == "default") { ?>
+<div class="well well-sm hidden-print" id="csv-import-panel-all" style="display:none; margin: 15px 0;">
+    <p style="margin-bottom:8px;"><strong><?php echo $judging_scores_csv_all_tables_format; ?></strong></p>
+    <p class="small" style="margin-bottom:6px;"><code>table,entry_number,score,place,mini_bos</code></p>
+    <p class="small" style="margin-bottom:6px;"><?php echo $judging_scores_csv_all_table_hint; ?></p>
+    <p class="small" style="margin-bottom:6px;"><strong><?php echo $judging_scores_csv_example_label; ?></strong></p>
+    <p class="small" style="margin-bottom:4px;"><code>table,entry_number,score,place,mini_bos</code></p>
+    <p class="small" style="margin-bottom:6px;"><code>2,000212,38,1,N</code><br><code>2,000275,35,2,Y</code><br><code>5,122945,33,,N</code></p>
+    <p class="small" style="margin-bottom:8px;"><a class="hide-loader" href="<?php echo $ajax_url; ?>import_scores_csv.ajax.php?template=all" target="_blank" download><?php echo $judging_scores_csv_download_all_template_entry; ?></a> | <a class="hide-loader" href="<?php echo $ajax_url; ?>import_scores_csv.ajax.php?template=all&amp;numbers=judging" target="_blank" download><?php echo $judging_scores_csv_download_all_template_judging; ?></a></p>
+    <p class="small" style="margin-bottom:10px;"><?php echo $judging_scores_csv_all_upload_help; ?></p>
+    <button type="button" class="btn btn-primary" id="csv-import-submit-all"><span class="fa fa-upload"></span> <?php echo $judging_scores_csv_upload_button; ?></button>
+</div>
+<input type="file" id="csv_file_all" name="csv_file_all" accept=".csv,.txt" style="display:none;" />
+<div id="csv-import-result-all" class="hidden-print" style="display:none;margin: 15px 0;"></div>
+<?php } ?>
 <?php } // end if ($dbTable == "default")
 } // end if ($action == "default") ?>
 <?php if (($action == "default") && ($id == "default")) { ?>
@@ -615,6 +657,7 @@ $(document).ready(function() {
 </table>
 <div class="bcoem-admin-element hidden-print">
     <input type="submit" name="Submit" id="judging_scores-submit" class="btn btn-primary" aria-describedby="helpBlock" value="<?php if ($action == "edit") echo "Update Scores"; else echo "Add Scores"; ?>" disabled />
+    &nbsp;
     <span id="judging_scores-update-button-enabled" class="help-block">Select "<?php if ($action == "edit") echo "Update Scores"; else echo "Add Scores"; ?>" <em>before</em> paging through records.</span>
     <span id="judging_scores-update-button-disabled" class="help-block">The "<?php if ($action == "edit") echo "Update Scores"; else echo "Add Scores"; ?>" button has been disabled since data is being saved successfully as it is being entered.</span>
 </div>
@@ -626,4 +669,197 @@ $(document).ready(function() {
 </form>
 
 <?php } // end if ($id != "default") ?>
+
+<script type="text/javascript">
+$(document).ready(function () {
+    var csvMsgSelectFileFirst = <?php echo json_encode($judging_scores_csv_msg_select_file_first); ?>;
+    var csvMsgImporting = <?php echo json_encode($judging_scores_csv_msg_importing); ?>;
+    var csvMsgProcessing = <?php echo json_encode($judging_scores_csv_msg_processing); ?>;
+    var csvMsgImportButton = <?php echo json_encode($judging_scores_csv_import_button); ?>;
+    var csvMsgUnexpectedResponse = <?php echo json_encode($judging_scores_csv_msg_unexpected_response); ?>;
+    var csvMsgSessionExpired = <?php echo json_encode($judging_scores_csv_msg_session_expired); ?>;
+    var csvMsgErrorLabel = <?php echo json_encode($judging_scores_csv_msg_error_label); ?>;
+    var csvMsgImportComplete = <?php echo json_encode($judging_scores_csv_msg_import_complete); ?>;
+    var csvMsgValidated = <?php echo json_encode($judging_scores_csv_word_validated); ?>;
+    var csvMsgInserted = <?php echo json_encode($judging_scores_csv_word_inserted); ?>;
+    var csvMsgUpdated = <?php echo json_encode($judging_scores_csv_word_updated); ?>;
+    var csvMsgSkipped = <?php echo json_encode($judging_scores_csv_word_skipped); ?>;
+    var csvMsgIssues = <?php echo json_encode($judging_scores_csv_msg_issues); ?>;
+    var csvMsgAjaxError = <?php echo json_encode($judging_scores_csv_msg_ajax_error); ?>;
+
+    // The rows the server refused, as a list (text is escaped)
+    function csvIssuesList(issues) {
+        if (!issues || issues.length === 0) return '';
+        var list = '<br><br><strong>' + csvMsgIssues + '</strong><ul>';
+        $.each(issues, function (i, issue) { list += '<li>' + $('<div>').text(issue).html() + '</li>'; });
+        return list + '</ul>';
+    }
+
+        $('#csv-import-toggle').on('click', function () {
+                $('#csv-import-panel').stop(true, true).slideToggle(150);
+        });
+
+        $('#csv-import-cancel').on('click', function () {
+                $('#csv_file').val('');
+                $('#csv-import-result').hide().html('');
+                $('#csv-import-panel').slideUp(150);
+        });
+
+        $('#csv-import-submit').on('click', function () {
+                var fileInput = document.getElementById('csv_file');
+                if (!fileInput.files || fileInput.files.length === 0) {
+                $('#csv-import-result').removeClass().addClass('alert alert-danger').html(csvMsgSelectFileFirst).show();
+                        return;
+                }
+                var formData = new FormData();
+                formData.append('csv_file', fileInput.files[0]);
+                formData.append('scoreTable', '<?php echo htmlspecialchars($id, ENT_QUOTES, 'UTF-8'); ?>');
+                formData.append('uploadScope', 'single-table');
+                var btn = $(this);
+                btn.prop('disabled', true).html('<span class="fa fa-cog fa-spin"></span> ' + csvMsgImporting);
+                $('#csv-import-result').removeClass().addClass('alert alert-info').html('<span class="fa fa-cog fa-spin"></span> ' + csvMsgProcessing).show();
+                $.ajax({
+                        url: '<?php echo $ajax_url; ?>import_scores_csv.ajax.php',
+                        type: 'POST',
+                    dataType: 'json',
+                        data: formData,
+                        processData: false,
+                        contentType: false,
+                        success: function (response) {
+                        var data = response;
+                            btn.prop('disabled', false).html('<span class="fa fa-upload"></span> ' + csvMsgImportButton);
+                                if (!data) {
+                                $('#csv-import-result').removeClass().addClass('alert alert-danger').html(csvMsgUnexpectedResponse).show();
+                                        return;
+                                }
+                                if (data.status === '9') {
+                                $('#csv-import-result').removeClass().addClass('alert alert-danger').html(csvMsgSessionExpired).show();
+                                        return;
+                                }
+                                if (data.status === 'error') {
+                                $('#csv-import-result').removeClass().addClass('alert alert-danger').html('<strong>' + csvMsgErrorLabel + '</strong> ' + $('<div>').text(data.message).html() + csvIssuesList(data.errors)).show();
+                                        return;
+                                }
+                            var msg = '<strong>' + csvMsgImportComplete + '</strong> ';
+                            msg += data.validated + ' ' + csvMsgValidated + ', ' + data.imported + ' ' + csvMsgInserted + ', ' + data.updated + ' ' + csvMsgUpdated + ', ' + data.skipped + ' ' + csvMsgSkipped + '.';
+                                if (data.errors && data.errors.length > 0) {
+                                msg += '<br><br><strong class="text-danger">' + csvMsgIssues + '</strong><ul class="text-danger">';
+                                        $.each(data.errors, function (i, err) { msg += '<li>' + $('<div>').text(err).html() + '</li>'; });
+                                        msg += '</ul>';
+                                }
+                                if (data.imported > 0 || data.updated > 0) {
+                                    msg += '<br><br><button type="button" class="btn btn-sm btn-default" id="csv-import-refresh">Refresh to view updated scores</button>';
+                                }
+                                $('#csv-import-result').removeClass().addClass('alert alert-success').html(msg).show();
+                                $('#csv-import-refresh').on('click', function () { location.reload(); });
+                        },
+                        error: function () {
+                                btn.prop('disabled', false).html('<span class="fa fa-upload"></span> ' + csvMsgImportButton);
+                                $('#csv-import-result').removeClass().addClass('alert alert-danger').html(csvMsgAjaxError).show();
+                        }
+                });
+        });
+});
+</script>
+
 <?php } // end if ((($action == "add") || ($action == "edit")) && ($dbTable == "default")) ?>
+
+<?php if (($action == "default") && ($dbTable == "default")) { ?>
+<script type="text/javascript">
+$(document).ready(function () {
+    var csvMsgUploading = <?php echo json_encode($judging_scores_csv_msg_uploading); ?>;
+    var csvMsgProcessing = <?php echo json_encode($judging_scores_csv_msg_processing); ?>;
+    var csvMsgUploadButton = <?php echo json_encode($judging_scores_csv_upload_button); ?>;
+    var csvMsgUnexpectedResponse = <?php echo json_encode($judging_scores_csv_msg_unexpected_response); ?>;
+    var csvMsgSessionExpired = <?php echo json_encode($judging_scores_csv_msg_session_expired); ?>;
+    var csvMsgErrorLabel = <?php echo json_encode($judging_scores_csv_msg_error_label); ?>;
+    var csvMsgImportComplete = <?php echo json_encode($judging_scores_csv_msg_import_complete); ?>;
+    var csvMsgValidated = <?php echo json_encode($judging_scores_csv_word_validated); ?>;
+    var csvMsgInserted = <?php echo json_encode($judging_scores_csv_word_inserted); ?>;
+    var csvMsgUpdated = <?php echo json_encode($judging_scores_csv_word_updated); ?>;
+    var csvMsgSkipped = <?php echo json_encode($judging_scores_csv_word_skipped); ?>;
+    var csvMsgIssues = <?php echo json_encode($judging_scores_csv_msg_issues); ?>;
+    var csvMsgAjaxError = <?php echo json_encode($judging_scores_csv_msg_ajax_error); ?>;
+
+    // The rows the server refused, as a list (text is escaped)
+    function csvIssuesList(issues) {
+        if (!issues || issues.length === 0) return '';
+        var list = '<br><br><strong>' + csvMsgIssues + '</strong><ul>';
+        $.each(issues, function (i, issue) { list += '<li>' + $('<div>').text(issue).html() + '</li>'; });
+        return list + '</ul>';
+    }
+
+    function uploadAllScores(file) {
+        var formData = new FormData();
+        formData.append('csv_file', file);
+        formData.append('uploadScope', 'all-tables');
+
+        var toggleBtn = $('#csv-import-toggle-all');
+        var uploadBtn = $('#csv-import-submit-all');
+        toggleBtn.prop('disabled', true);
+        uploadBtn.prop('disabled', true).html('<span class="fa fa-cog fa-spin"></span> ' + csvMsgUploading);
+        $('#csv-import-result-all').removeClass().addClass('alert alert-info').html('<span class="fa fa-cog fa-spin"></span> ' + csvMsgProcessing).show();
+
+        $.ajax({
+            url: '<?php echo $ajax_url; ?>import_scores_csv.ajax.php',
+            type: 'POST',
+            dataType: 'json',
+            data: formData,
+            processData: false,
+            contentType: false,
+            success: function (response) {
+                var data = response;
+                toggleBtn.prop('disabled', false);
+                uploadBtn.prop('disabled', false).html('<span class="fa fa-upload"></span> ' + csvMsgUploadButton);
+                if (!data) {
+                    $('#csv-import-result-all').removeClass().addClass('alert alert-danger').html(csvMsgUnexpectedResponse).show();
+                    return;
+                }
+                if (data.status === '9') {
+                    $('#csv-import-result-all').removeClass().addClass('alert alert-danger').html(csvMsgSessionExpired).show();
+                    return;
+                }
+                if (data.status === 'error') {
+                    $('#csv-import-result-all').removeClass().addClass('alert alert-danger').html('<strong>' + csvMsgErrorLabel + '</strong> ' + $('<div>').text(data.message).html() + csvIssuesList(data.errors)).show();
+                    return;
+                }
+
+                var msg = '<strong>' + csvMsgImportComplete + '</strong> ';
+                msg += data.validated + ' ' + csvMsgValidated + ', ' + data.imported + ' ' + csvMsgInserted + ', ' + data.updated + ' ' + csvMsgUpdated + ', ' + data.skipped + ' ' + csvMsgSkipped + '.';
+                if (data.errors && data.errors.length > 0) {
+                    msg += '<br><br><strong class="text-danger">' + csvMsgIssues + '</strong><ul class="text-danger">';
+                    $.each(data.errors, function (i, err) { msg += '<li>' + $('<div>').text(err).html() + '</li>'; });
+                    msg += '</ul>';
+                }
+
+                if (data.imported > 0 || data.updated > 0) {
+                    msg += '<br><br><button type="button" class="btn btn-sm btn-default" id="csv-import-refresh-all">Refresh to view updated scores</button>';
+                }
+                $('#csv-import-result-all').removeClass().addClass('alert alert-success').html(msg).show();
+                $('#csv-import-refresh-all').on('click', function () { location.reload(); });
+            },
+            error: function () {
+                toggleBtn.prop('disabled', false);
+                uploadBtn.prop('disabled', false).html('<span class="fa fa-upload"></span> ' + csvMsgUploadButton);
+                $('#csv-import-result-all').removeClass().addClass('alert alert-danger').html(csvMsgAjaxError).show();
+            }
+        });
+    }
+
+    $('#csv-import-toggle-all').on('click', function () {
+        $('#csv-import-panel-all').stop(true, true).slideToggle(150);
+    });
+
+    $('#csv-import-submit-all').on('click', function () {
+        $('#csv_file_all').trigger('click');
+    });
+
+    $('#csv_file_all').on('change', function () {
+        if (!this.files || this.files.length === 0) return;
+        uploadAllScores(this.files[0]);
+        // Reset input so selecting the same file again will still trigger change.
+        this.value = '';
+    });
+});
+</script>
+<?php } ?>

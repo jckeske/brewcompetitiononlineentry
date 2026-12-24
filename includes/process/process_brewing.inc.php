@@ -1034,6 +1034,8 @@ if ((isset($_SERVER['HTTP_REFERER'])) && ((isset($_SESSION['loginUsername'])) &&
 					$row_existing_flight_pb = $db_conn->getOne($prefix."judging_flights", "id");
 
 					if ($row_existing_flight_pb) {
+						// Entry is changing tables - drop its saved pull order position
+						flight_entry_order_clear_if_moved('id', $row_existing_flight_pb['id'], $new_table_id_pb);
 						$db_conn->where('id', $row_existing_flight_pb['id']);
 						$db_conn->update($prefix."judging_flights", array('flightTable' => $new_table_id_pb));
 					}

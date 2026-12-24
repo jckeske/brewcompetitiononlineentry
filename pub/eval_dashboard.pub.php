@@ -186,7 +186,8 @@ if ((!$admin) && (!empty($table_has_pull_order_eval)) && (isset($_SESSION['user_
 
 	// Teammates: judges sharing this judge's team at the table. Without queued
 	// judging, a judge who has no team at the table is teamed with the other
-	// judges on the same flight.
+	// judges on the same flight. With queued judging, a table where nobody has
+	// been given a team is one team: its judges work the queue together.
 	if (table_exists($judging_assignments_db_table)) {
 
 		$db_conn->where('assignment', 'J');
@@ -194,7 +195,9 @@ if ((!$admin) && (!empty($table_has_pull_order_eval)) && (isset($_SESSION['user_
 
 		$my_teams_pull = array();
 		$my_flights_pull = array();
+		$table_has_teams_pull = array();
 		foreach ($rows_pull_assign_eval as $row_pull_assign_eval) {
+			if (!empty($row_pull_assign_eval['assignTeam'])) $table_has_teams_pull[$row_pull_assign_eval['assignTable']] = TRUE;
 			if ($row_pull_assign_eval['bid'] != $_SESSION['user_id']) continue;
 			if (!empty($row_pull_assign_eval['assignTeam'])) $my_teams_pull[$row_pull_assign_eval['assignTable']][$row_pull_assign_eval['assignTeam']] = TRUE;
 			if ((!$queued) && (!empty($row_pull_assign_eval['assignFlight']))) $my_flights_pull[$row_pull_assign_eval['assignTable']][$row_pull_assign_eval['assignFlight']] = TRUE;
@@ -203,7 +206,7 @@ if ((!$admin) && (!empty($table_has_pull_order_eval)) && (isset($_SESSION['user_
 		foreach ($rows_pull_assign_eval as $row_pull_assign_eval) {
 			if ($row_pull_assign_eval['bid'] == $_SESSION['user_id']) continue;
 			$pull_table_key = $row_pull_assign_eval['assignTable'];
-			if (((!empty($row_pull_assign_eval['assignTeam'])) && (isset($my_teams_pull[$pull_table_key][$row_pull_assign_eval['assignTeam']]))) || ((!$queued) && (empty($my_teams_pull[$pull_table_key])) && (!empty($row_pull_assign_eval['assignFlight'])) && (isset($my_flights_pull[$pull_table_key][$row_pull_assign_eval['assignFlight']])))) $teammates_by_table_eval[$pull_table_key][$row_pull_assign_eval['bid']] = TRUE;
+			if (((!empty($row_pull_assign_eval['assignTeam'])) && (isset($my_teams_pull[$pull_table_key][$row_pull_assign_eval['assignTeam']]))) || ((!$queued) && (empty($my_teams_pull[$pull_table_key])) && (!empty($row_pull_assign_eval['assignFlight'])) && (isset($my_flights_pull[$pull_table_key][$row_pull_assign_eval['assignFlight']]))) || (($queued) && (empty($table_has_teams_pull[$pull_table_key])))) $teammates_by_table_eval[$pull_table_key][$row_pull_assign_eval['bid']] = TRUE;
 		}
 
 	}

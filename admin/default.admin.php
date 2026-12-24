@@ -934,7 +934,9 @@ if ($recently_updated) {
                                         <?php if ($_SESSION['userAdminObfuscate'] == 0) { ?>
                                         <li><a data-fancybox data-type="iframe" data-fancybox data-type="iframe" class="modal-window-link hide-loader" href="<?php echo $base_url; ?>includes/output.inc.php?section=sorting&amp;go=default&amp;filter=default">Judging Numbers</a></li>
                                         <li><a data-fancybox data-type="iframe" data-fancybox data-type="iframe" class="modal-window-link hide-loader" href="<?php echo $base_url; ?>includes/output.inc.php?section=sorting&amp;go=cheat&amp;filter=default">Cheat Sheets</a></li>
+                                        <li><a data-fancybox data-type="iframe" data-fancybox data-type="iframe" class="modal-window-link hide-loader" href="<?php echo $base_url; ?>includes/output.inc.php?section=sorting&amp;go=tables&amp;filter=default">By Table, Pull Order - Judging Numbers</a></li>
                                         <?php } ?>
+                                        <li><a data-fancybox data-type="iframe" data-fancybox data-type="iframe" class="modal-window-link hide-loader" href="<?php echo $base_url; ?>includes/output.inc.php?section=sorting&amp;go=tables&amp;filter=default&amp;view=entry">By Table, Pull Order - Entry Numbers</a></li>
                                     </ul>
                                 </div>
                             </div>

@@ -43,6 +43,10 @@ if ((isset($_SERVER['HTTP_REFERER'])) && (((isset($_SESSION['loginUsername'])) &
 		// Will trigger the session to reset the variables in common.db.php upon reload after redirect
 		unset($_SESSION['prefs'.$prefix_session]);
 
+		// What the judging mode was, to tell below whether it changed
+		$db_conn->where ('id', $id);
+		$row_previous_queued = $db_conn->getOne($prefix."judging_preferences", "jPrefsQueued");
+
 		$update_table = $prefix."judging_preferences";
 		$data = array(
 			'jPrefsQueued' => $jPrefsQueued,
@@ -60,6 +64,9 @@ if ((isset($_SERVER['HTTP_REFERER'])) && (((isset($_SESSION['loginUsername'])) &
 			$error_output[] = $db_conn->getLastError();
 			$errors = TRUE;
 		}
+
+		// Switched to queued judging: pull orders saved per flight become one queue per table
+		elseif (($jPrefsQueued == "Y") && ($row_previous_queued) && ($row_previous_queued['jPrefsQueued'] != "Y")) flight_entry_order_requeue();
 
 		$update_table = $prefix."preferences";
 		$data = array(

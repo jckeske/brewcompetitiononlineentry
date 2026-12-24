@@ -4571,6 +4571,52 @@ function flight_entry_order_clear_if_moved($match_column, $match_value, $new_tab
 }
 
 /**
+ * Manual pull order (judging_flights.flightEntryOrder).
+ *
+ * Call when judging switches to queued. Positions were saved flight by
+ * flight (1..N in each), and a queued table reads them as one list, so they
+ * would collide. Each table's saved positions are renumbered into a single
+ * sequence that keeps the flights in order: flight 1's entries, then flight
+ * 2's. Entries with no saved position are left without one. Nothing needs
+ * doing when switching the other way: a table-wide sequence is still in
+ * order within each flight.
+ */
+function flight_entry_order_requeue() {
+
+	if (!flight_entry_order_ready()) return;
+
+	require(CONFIG.'config.php');
+
+	try {
+
+		$db_conn = new MysqliDb($connection);
+		$flights_table = $prefix."judging_flights";
+
+		$rows = $db_conn->rawQuery(sprintf("SELECT id, flightTable, flightEntryOrder FROM `%s` WHERE flightEntryOrder IS NOT NULL ORDER BY flightTable, flightNumber, flightEntryOrder, id", $flights_table));
+
+		$position = 0;
+		$current_table = FALSE;
+
+		if (is_array($rows)) foreach ($rows as $row) {
+
+			if ($row['flightTable'] !== $current_table) {
+				$current_table = $row['flightTable'];
+				$position = 0;
+			}
+
+			$position++;
+
+			if ((int) $row['flightEntryOrder'] !== $position) $db_conn->rawQuery(sprintf("UPDATE `%s` SET flightEntryOrder = ? WHERE id = ?", $flights_table), array($position, $row['id']));
+
+		}
+
+	} catch (Exception $e) {
+		// Never let pull-order housekeeping block the preferences save itself.
+	}
+
+}
+
+/**
  * Judging dashboard: put one table's finished rows in pull order and mark
  * which entry a judge should take next.
  *
@@ -4618,6 +4664,13 @@ function pull_order_dashboard_rows(array $rows, $by_flight, $highlight, $label_n
 		return $a['seq'] <=> $b['seq'];
 	});
 
+	// With flights, only a flight that has a saved order is numbered - the
+	// pullsheet of a flight without one has no numbers to match.
+	$flight_numbered = array();
+	foreach ($rows as $row) {
+		if ($row['position'] !== NULL) $flight_numbered[(string) $row['flight']] = TRUE;
+	}
+
 	$next_key = NULL;
 
 	if ($highlight) {
@@ -4647,16 +4700,19 @@ function pull_order_dashboard_rows(array $rows, $by_flight, $highlight, $label_n
 		$pull_number++;
 		$sort_number++;
 
-		$cell = "<strong>".$pull_number."</strong>";
+		$cell_parts = array();
+		if ((!$by_flight) || (!empty($flight_numbered[(string) $row['flight']]))) $cell_parts[] = "<strong>".$pull_number."</strong>";
 		$row_class = "";
 
 		if ($key === $next_key) {
-			$cell .= "<br><span class=\"".$classes['next']."\">".$label_next."</span>";
+			$cell_parts[] = "<span class=\"".$classes['next']."\">".$label_next."</span>";
 			$row_class = $classes['row'];
 		}
 		elseif (($highlight) && ($row['eligible']) && (!$row['mine_done']) && ($row['others_started'])) {
-			$cell .= "<br><span class=\"".$classes['in_progress']."\">".$label_in_progress."</span>";
+			$cell_parts[] = "<span class=\"".$classes['in_progress']."\">".$label_in_progress."</span>";
 		}
+
+		$cell = implode("<br>", $cell_parts);
 
 		// Split the row's opening <tr ...> from its cells so the Pull Order cell can lead
 		$row_html = $row['html'];
@@ -4696,8 +4752,10 @@ function pull_order_dashboard_rows(array $rows, $by_flight, $highlight, $label_n
  *                       sequence (every entry at the table has one; entries
  *                       without a saved position follow the ordered ones),
  *   'number'  => array  entry id => the number printed in the pullsheet's
- *                       Pull Order column (received entries only; restarts
- *                       with each flight when not queued),
+ *                       Pull Order column. Only entries the pullsheet prints
+ *                       have one: received, in a style still at the table
+ *                       and, when not queued, in a flight with a saved order
+ *                       (numbering restarts with each flight),
  *   'flight'  => array  entry id => flight number
  * )
  */
@@ -4714,22 +4772,46 @@ function table_pull_order($table_id) {
 
 		$db_conn = new MysqliDb($connection);
 
-		$sql = sprintf("SELECT f.flightEntryID, f.flightNumber, f.flightEntryOrder, b.brewReceived FROM `%s` f LEFT JOIN `%s` b ON b.id = f.flightEntryID WHERE f.flightTable = ? ORDER BY ", $prefix."judging_flights", $prefix."brewing");
+		$sql = sprintf("SELECT f.flightEntryID, f.flightNumber, f.flightEntryOrder, b.brewReceived, b.brewCategorySort, b.brewSubCategory FROM `%s` f LEFT JOIN `%s` b ON b.id = f.flightEntryID WHERE f.flightTable = ? ORDER BY ", $prefix."judging_flights", $prefix."brewing");
 		if ($by_flight) $sql .= "f.flightNumber, ";
 		$sql .= "f.flightEntryOrder IS NULL, f.flightEntryOrder, b.brewCategorySort, b.brewSubCategory, b.brewJudgingNumber, f.id";
 
 		$rows = $db_conn->rawQuery($sql, array($table_id));
 
+		if (!is_array($rows)) $rows = array();
+
+		// The styles at the table now. A flight row can outlive its entry's place
+		// at the table; the pullsheet only prints entries in these styles.
+		$table_styles = NULL;
+		$db_conn->where('id', $table_id);
+		$row_table = $db_conn->getOne($prefix."judging_tables", "tableStyles");
+		$table_style_ids = (($row_table) && (!empty($row_table['tableStyles']))) ? array_values(array_filter(array_map('intval', explode(",", $row_table['tableStyles'])))) : array();
+		if (!empty($table_style_ids)) {
+			$db_conn->where('id', $table_style_ids, 'IN');
+			$rows_table_styles = $db_conn->get($prefix."styles", null, "brewStyleGroup, brewStyleNum");
+			if (is_array($rows_table_styles)) {
+				$table_styles = array();
+				foreach ($rows_table_styles as $row_table_style) $table_styles[$row_table_style['brewStyleGroup']."|".$row_table_style['brewStyleNum']] = TRUE;
+			}
+		}
+
+		// Which flights have a saved order
+		$flight_ordered = array();
+		foreach ($rows as $row) {
+			if ($row['flightEntryOrder'] !== NULL) {
+				$pull_order['ordered'] = TRUE;
+				$flight_ordered[(int) $row['flightNumber']] = TRUE;
+			}
+		}
+
 		$rank = 0;
 		$number = 0;
 		$number_flight = NULL;
 
-		if (is_array($rows)) foreach ($rows as $row) {
+		foreach ($rows as $row) {
 
 			$entry_id = (int) $row['flightEntryID'];
 			$flight = (int) $row['flightNumber'];
-
-			if ($row['flightEntryOrder'] !== NULL) $pull_order['ordered'] = TRUE;
 
 			if (($by_flight) && ($flight !== $number_flight)) {
 				$number = 0;
@@ -4740,7 +4822,7 @@ function table_pull_order($table_id) {
 			$pull_order['rank'][$entry_id] = $rank;
 			$pull_order['flight'][$entry_id] = $flight;
 
-			if ($row['brewReceived'] == 1) {
+			if (($row['brewReceived'] == 1) && (($table_styles === NULL) || (isset($table_styles[$row['brewCategorySort']."|".$row['brewSubCategory']]))) && ((!$by_flight) || (!empty($flight_ordered[$flight])))) {
 				$number++;
 				$pull_order['number'][$entry_id] = $number;
 			}

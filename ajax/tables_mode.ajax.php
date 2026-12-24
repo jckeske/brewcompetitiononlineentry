@@ -122,6 +122,8 @@ if (($session_active) && ($_SESSION['userLevel'] <= 2) && ($referrer_ok)) {
 								$row_existing_flight = $db_conn->getOne($prefix."judging_flights", "id");
 
 								if ($row_existing_flight) {
+									// Entry is changing tables/flights - drop its saved pull order position
+									flight_entry_order_clear_if_moved('id', $row_existing_flight['id'], $row_table['id'], 1);
 									$db_conn->where('id', $row_existing_flight['id']);
 									$result = $db_conn->update($update_table, $data);
 								} else {

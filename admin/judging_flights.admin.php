@@ -41,6 +41,16 @@ if (($filter != "default") && ($filter != "rounds") && ($action == "edit") && (!
 	$rows_flight_counts = $db_conn->rawQuery($query_flight_counts, array($row_tables_edit['id']));
 	if (!$rows_flight_counts) $rows_flight_counts = array();
 
+	// Asked for a flight with no entries (the tables screen always links to
+	// Flight 1): open the table's first flight that has some instead.
+	if (($flight_reorder_view) && (!empty($rows_flight_counts))) {
+		$reorder_flights_in_use = array_map('intval', array_column($rows_flight_counts, 'flightNumber'));
+		if (!in_array($reorder_flight, $reorder_flights_in_use, TRUE)) {
+			$reorder_flight = $reorder_flights_in_use[0];
+			$reorder_scope_label = "Flight ".$reorder_flight;
+		}
+	}
+
 }
 
 if (($flight_reorder_view) && ($flight_order_available)) {

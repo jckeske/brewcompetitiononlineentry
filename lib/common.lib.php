@@ -4675,6 +4675,80 @@ function pull_order_dashboard_rows(array $rows, $by_flight, $highlight, $label_n
 
 }
 
+/**
+ * Manual pull order (judging_flights.flightEntryOrder).
+ *
+ * The saved pull order of one table, for anything other than the pullsheets
+ * that wants to list the table's entries the way the stewards pull them
+ * (labels, score entry). With queued judging the order runs across the whole
+ * table; otherwise it runs flight by flight.
+ *
+ * Returns array(
+ *   'ordered' => bool   TRUE when the table has a saved order; when FALSE the
+ *                       caller should leave its own default order alone,
+ *   'rank'    => array  entry id => 1..N position in the table's overall
+ *                       sequence (every entry at the table has one; entries
+ *                       without a saved position follow the ordered ones),
+ *   'number'  => array  entry id => the number printed in the pullsheet's
+ *                       Pull Order column (received entries only; restarts
+ *                       with each flight when not queued),
+ *   'flight'  => array  entry id => flight number
+ * )
+ */
+function table_pull_order($table_id) {
+
+	$pull_order = array('ordered' => FALSE, 'rank' => array(), 'number' => array(), 'flight' => array());
+	if ((empty($table_id)) || (!flight_entry_order_ready())) return $pull_order;
+
+	require(CONFIG.'config.php');
+
+	$by_flight = !((isset($_SESSION['jPrefsQueued'])) && ($_SESSION['jPrefsQueued'] == "Y"));
+
+	try {
+
+		$db_conn = new MysqliDb($connection);
+
+		$sql = sprintf("SELECT f.flightEntryID, f.flightNumber, f.flightEntryOrder, b.brewReceived FROM `%s` f LEFT JOIN `%s` b ON b.id = f.flightEntryID WHERE f.flightTable = ? ORDER BY ", $prefix."judging_flights", $prefix."brewing");
+		if ($by_flight) $sql .= "f.flightNumber, ";
+		$sql .= "f.flightEntryOrder IS NULL, f.flightEntryOrder, b.brewCategorySort, b.brewSubCategory, b.brewJudgingNumber, f.id";
+
+		$rows = $db_conn->rawQuery($sql, array($table_id));
+
+		$rank = 0;
+		$number = 0;
+		$number_flight = NULL;
+
+		if (is_array($rows)) foreach ($rows as $row) {
+
+			$entry_id = (int) $row['flightEntryID'];
+			$flight = (int) $row['flightNumber'];
+
+			if ($row['flightEntryOrder'] !== NULL) $pull_order['ordered'] = TRUE;
+
+			if (($by_flight) && ($flight !== $number_flight)) {
+				$number = 0;
+				$number_flight = $flight;
+			}
+
+			$rank++;
+			$pull_order['rank'][$entry_id] = $rank;
+			$pull_order['flight'][$entry_id] = $flight;
+
+			if ($row['brewReceived'] == 1) {
+				$number++;
+				$pull_order['number'][$entry_id] = $number;
+			}
+
+		}
+
+	} catch (Exception $e) {
+		$pull_order['ordered'] = FALSE;
+	}
+
+	return $pull_order;
+
+}
+
 function judge_assignment($uid, $loc_id) {
 	// Get judge table assignments by locations
 	require(CONFIG.'config.php');

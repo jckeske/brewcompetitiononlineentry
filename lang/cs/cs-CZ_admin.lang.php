@@ -121,6 +121,41 @@ $label_not_archived = "Není Archivováno";
 $label_admin_table_awards_display = "Zobrazení Cen za Stůl/Kategorii";
 $archive_text_024 = "Pokud je zakázáno, pro tento archiv se zobrazují pouze výsledky Best of Show; jednotlivá umístění podle stolu/kategorie jsou skryta (\"Vítěz bere vše\").";
 
+// -------------------- Judging Scores CSV Import --------------------
+
+$judging_scores_csv_all_tables_format = "CSV formát pro všechny stoly";
+$judging_scores_csv_all_table_hint = "Pokud používáte čísla hodnocení, použijte soubor s hlavičkou a nahraďte <code>entry_number</code> za <code>judging_number</code>.";
+$judging_scores_csv_judging_number_example_label = "Příklad čísla hodnocení:";
+$judging_scores_csv_then_label = "potom";
+$judging_scores_csv_example_label = "Příklad:";
+$judging_scores_csv_download_all_template_entry = "Stáhnout šablonu pro všechny stoly (číslo přihlášeného vzorku)";
+$judging_scores_csv_download_all_template_judging = "Stáhnout šablonu pro všechny stoly (číslo hodnocení)";
+$judging_scores_csv_all_upload_help = "Pomocí tlačítka níže vyberte CSV soubor a spusťte nahrání.";
+$judging_scores_csv_upload_button = "Nahrát CSV";
+$judging_scores_csv_import_from_csv = "Importovat z CSV";
+$judging_scores_csv_single_upload_help = "Nahrajte CSV soubor pro hromadný import bodů, umístění a stavu Mini-BOS pro přihlášené vzorky na tomto stole.";
+$judging_scores_csv_format_label = "Format:";
+$judging_scores_csv_single_judging_hint = "Pokud používáte čísla hodnocení, použijte soubor s hlavičkou: <code>judging_number,score,place,mini_bos</code>";
+$judging_scores_csv_download_per_table_template = "Stáhnout šablonu pro jeden stůl";
+$judging_scores_csv_field_rules = "Použijte číslo přihlášeného vzorku nebo číslo hodnocení. <code>place</code> podporuje 1-4 nebo <code>HM</code>. <code>mini_bos</code> podporuje <code>Y</code>/<code>1</code>.";
+$judging_scores_csv_select_file_label = "Vyberte CSV soubor:";
+$judging_scores_csv_import_button = "Importovat";
+$judging_scores_csv_close_button = "Zavřít";
+$judging_scores_csv_msg_select_file_first = "Nejprve vyberte CSV soubor.";
+$judging_scores_csv_msg_importing = "Importuji...";
+$judging_scores_csv_msg_uploading = "Nahrávám...";
+$judging_scores_csv_msg_processing = "Zpracovávám...";
+$judging_scores_csv_msg_unexpected_response = "Neočekávaná odpověď serveru.";
+$judging_scores_csv_msg_session_expired = "Relace vypršela. Obnovte stránku a znovu se přihlaste.";
+$judging_scores_csv_msg_error_label = "Chyba:";
+$judging_scores_csv_msg_import_complete = "Import dokončen.";
+$judging_scores_csv_word_validated = "ověřeno";
+$judging_scores_csv_word_inserted = "vloženo";
+$judging_scores_csv_word_updated = "aktualizováno";
+$judging_scores_csv_word_skipped = "přeskočeno";
+$judging_scores_csv_msg_issues = "Problémy:";
+$judging_scores_csv_msg_ajax_error = "AJAX chyba. Zkuste to znovu.";
+
 // -------------------- Barcode Check-In --------------------
 
 // -------------------- Hero Images --------------------

@@ -178,6 +178,41 @@ $label_not_archived = "Not Archived";
 $label_admin_table_awards_display = "Table/Category Awards Display";
 $archive_text_024 = "When disabled, only Best of Show results are shown for this archive; individual table/category placements are hidden (\"Winner Take All\").";
 
+// -------------------- Judging Scores CSV Import --------------------
+
+$judging_scores_csv_all_tables_format = "All-Tables CSV Format";
+$judging_scores_csv_all_table_hint = "If you use judging numbers, use a header-based file and replace <code>entry_number</code> with <code>judging_number</code>.";
+$judging_scores_csv_judging_number_example_label = "Judging Number Example:";
+$judging_scores_csv_then_label = "then";
+$judging_scores_csv_example_label = "Example:";
+$judging_scores_csv_download_all_template_entry = "Download all-tables template (entry number)";
+$judging_scores_csv_download_all_template_judging = "Download all-tables template (judging number)";
+$judging_scores_csv_all_upload_help = "Use the button below to choose your CSV file and start upload.";
+$judging_scores_csv_upload_button = "Upload CSV";
+$judging_scores_csv_import_from_csv = "Import from CSV";
+$judging_scores_csv_single_upload_help = "Upload a CSV file to bulk-import scores, places, and Mini-BOS status for entries in this table.";
+$judging_scores_csv_format_label = "Format:";
+$judging_scores_csv_single_judging_hint = "If you use judging numbers, use a header-based file: <code>judging_number,score,place,mini_bos</code>";
+$judging_scores_csv_download_per_table_template = "Download per-table template";
+$judging_scores_csv_field_rules = "Use entry number or judging number. <code>place</code> supports 1-5 (<code>HM</code>). <code>mini_bos</code> supports <code>Y</code>/<code>1</code>.";
+$judging_scores_csv_select_file_label = "Select CSV File:";
+$judging_scores_csv_import_button = "Import";
+$judging_scores_csv_close_button = "Close";
+$judging_scores_csv_msg_select_file_first = "Please select a CSV file first.";
+$judging_scores_csv_msg_importing = "Importing...";
+$judging_scores_csv_msg_uploading = "Uploading...";
+$judging_scores_csv_msg_processing = "Processing...";
+$judging_scores_csv_msg_unexpected_response = "Unexpected server response.";
+$judging_scores_csv_msg_session_expired = "Session expired. Please refresh and log in again.";
+$judging_scores_csv_msg_error_label = "Error:";
+$judging_scores_csv_msg_import_complete = "Import complete.";
+$judging_scores_csv_word_validated = "validated";
+$judging_scores_csv_word_inserted = "inserted";
+$judging_scores_csv_word_updated = "updated";
+$judging_scores_csv_word_skipped = "skipped";
+$judging_scores_csv_msg_issues = "Issues:";
+$judging_scores_csv_msg_ajax_error = "AJAX error. Please try again.";
+
 // -------------------- Barcode Check-In --------------------
 
 

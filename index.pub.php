@@ -584,6 +584,23 @@ if (ENABLE_MARKDOWN) {
         <?php 
         if ($section != "maintenance") echo sprintf("<div class=\"d-grid gap-2 col-5 mx-auto text-center\">%s<br><button class=\"btn btn-sm btn-primary mt-1\" data-bs-target=\"#forgot-modal\" data-bs-toggle=\"modal\">%s</button></div>",$login_text_004,ucwords($login_text_005));
         else echo sprintf("<p>%s</p>",$maintenance_text_002);
+
+        // No account yet? Offer the registration pages that are open right now, so
+        // a visitor doesn't have to hunt for them on the home page.
+        if (($section != "maintenance") && (!$logged_in)) {
+
+            $login_register_buttons = "";
+
+            if ((isset($registration_open)) && ($registration_open == 1)) $login_register_buttons .= sprintf("<a class=\"btn btn-sm btn-primary mt-1\" href=\"%s\">%s</a>", build_public_url("register","entrant","default","default",$sef,$base_url,"default"), ((isset($label_create_account)) ? $label_create_account : $label_register));
+
+            if ((isset($judge_window_open)) && ($judge_window_open == 1)) {
+                if (empty($judge_limit)) $login_register_buttons .= sprintf("<a class=\"btn btn-sm btn-outline-primary mt-1\" href=\"%s\">%s</a>", build_public_url("register","judge","default","default",$sef,$base_url,"default"), $label_register_as_judge);
+                if (empty($steward_limit)) $login_register_buttons .= sprintf("<a class=\"btn btn-sm btn-outline-primary mt-1\" href=\"%s\">%s</a>", build_public_url("register","steward","default","default",$sef,$base_url,"default"), $label_register_as_steward);
+            }
+
+            if (!empty($login_register_buttons)) echo sprintf("<hr><div id=\"login-register-links\" class=\"d-grid gap-2 col-5 mx-auto text-center mb-2\"><span>%s</span>%s</div>", $login_text_003, $login_register_buttons);
+
+        }
         ?>
         </div>
         <div class="modal-footer">

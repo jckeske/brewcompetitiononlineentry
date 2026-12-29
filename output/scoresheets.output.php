@@ -31,6 +31,35 @@ if (isset($_SESSION['loginUsername'])) {
 		$get_real_file_name = urldecode($_GET['scoresheetfilename']);
 		$scoresheet_file_name = deobfuscateURL($get_real_file_name,$_SESSION['encryption_key']);
 
+		// The encrypted link is not proof of permission, because it can be altered.
+		// Check the decoded values, then check who owns the scoresheet.
+		$scoresheet_allowed = FALSE;
+
+		if ((is_string($scoresheet_file_name)) && (preg_match('/^[^\/\\\\\x00-\x1f"]+\.pdf$/iD', $scoresheet_file_name)) && (preg_match('/^[A-Za-z0-9_-]+$/D', $view))) {
+
+			if ($_SESSION['userLevel'] <= 1) $scoresheet_allowed = TRUE;
+
+			// Entrants: only their own entries in the current competition, and only after release
+			elseif (($view == "default") && ($show_scoresheets)) {
+				$db_conn->where("brewBrewerID", $_SESSION['user_id']);
+				$own_entries = $db_conn->get($prefix."brewing", NULL, "id, brewJudgingNumber");
+				if ($own_entries) {
+					foreach ($own_entries as $own_entry) {
+						if ($_SESSION['prefsDisplaySpecial'] == "J") $own_file_name = strtolower(sprintf("%06s",$own_entry['brewJudgingNumber'])).".pdf";
+						else $own_file_name = sprintf("%06s",$own_entry['id']).".pdf";
+						if ($own_file_name === $scoresheet_file_name) $scoresheet_allowed = TRUE;
+					}
+				}
+			}
+
+		}
+
+		if (!$scoresheet_allowed) {
+			http_response_code(403);
+			echo sprintf("<html><head><title>%s</title></head><body><p>%s</p></body></html>",$label_error,$header_text_104);
+			exit();
+		}
+
 		// Get the directory name from URL if present
 		if ($view == "default") $scoresheetfile = USER_DOCS.$scoresheet_file_name;
 		else $scoresheetfile = USER_DOCS.$view.DIRECTORY_SEPARATOR.$scoresheet_file_name;
@@ -38,6 +67,8 @@ if (isset($_SESSION['loginUsername'])) {
 		// Decrypt the filename
 		$get_random_file_name = urldecode($_GET['randomfilename']);
 		$random_file_name = deobfuscateURL($get_random_file_name,$_SESSION['encryption_key']);
+		// This becomes a path to write to, so never accept anything but a plain name.
+		if ((!is_string($random_file_name)) || (!preg_match('/^[A-Za-z0-9]+\.pdf$/D', $random_file_name))) $random_file_name = bin2hex(random_bytes(8)).".pdf";
 		$scoresheet_random_file_relative = "user_temp/".$random_file_name;
 		$scoresheet_random_file = USER_TEMP.$random_file_name;
 

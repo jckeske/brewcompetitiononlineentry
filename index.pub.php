@@ -214,13 +214,14 @@
     $sign_in_card_body .= "<div class=\"form-floating mb-3\">";
     $sign_in_card_body .= "<input class=\"form-control form-control-lg mb-3\" id=\"login-user-name\" type=\"email\" name=\"loginUsername\" placeholder=\"".$label_email."\" required>";
     $sign_in_card_body .= "<label for=\"login-user-name\">".$label_email."</label>";
+    // Inside the field's own wrapper, where Bootstrap shows it for an invalid field
+    $sign_in_card_body .= "<div class=\"invalid-feedback mb-3\">".$login_text_018."</div>";
     $sign_in_card_body .= "</div>";
-    $sign_in_card_body .= sprintf("<div class=\"invalid-feedback mb-4\">%s %s</div>",$login_text_018,$login_text_021);
     $sign_in_card_body .= "<div class=\"form-floating mb-3\">";
     $sign_in_card_body .= "<input class=\"form-control form-control-lg mb-3\" id=\"login-password\" type=\"password\" name=\"loginPassword\" placeholder=\"".$label_password."\" required>";
-    $sign_in_card_body .= "<label for=\"login-user-name\">".$label_password."</label>";
-    $sign_in_card_body .= "</div>";
+    $sign_in_card_body .= "<label for=\"login-password\">".$label_password."</label>";
     $sign_in_card_body .= "<div class=\"invalid-feedback mb-3\">".$login_text_019."</div>";
+    $sign_in_card_body .= "</div>";
     $sign_in_post_action = $base_url."includes/process.inc.php?section=login&action=login";
 
     $forgot_password_card_body = "";
@@ -575,7 +576,7 @@ if (ENABLE_MARKDOWN) {
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
-        <form class="needs-validation" method="post" action="<?php echo $sign_in_post_action; ?>" novalidate>
+        <form id="login-form" class="needs-validation" method="post" action="<?php echo $sign_in_post_action; ?>" novalidate>
             <?php echo $sign_in_card_body; ?>
             <div class="d-grid gap-2 mx-auto mb-4">
               <button id="login-button" class="btn btn-lg btn-success" type="submit"><?php echo $label_log_in; ?><i class="fas fa-sign-in-alt ps-2"></i></button>
@@ -609,6 +610,21 @@ if (ENABLE_MARKDOWN) {
     </div>
   </div>
 </div>
+
+<script>
+// An incomplete log in form shows what is missing in the form itself. Stopping the
+// event here keeps the page-wide form handlers from showing the "working" overlay
+// and from opening the required info dialog on top of the log in dialog.
+document.addEventListener("submit", function(event) {
+    var login_form = document.getElementById("login-form");
+    if ((!login_form) || (event.target !== login_form) || (login_form.checkValidity())) return;
+    event.preventDefault();
+    event.stopPropagation();
+    login_form.classList.add("was-validated");
+    var first_invalid = login_form.querySelector(":invalid");
+    if (first_invalid) first_invalid.focus();
+}, true);
+</script>
 
 <div class="modal fade" id="forgot-modal" data-bs-backdrop="static" data-bs-keyboard="false" aria-hidden="true" aria-labelledby="login-modal-label2" tabindex="-1">
   <div class="modal-dialog modal-lg">

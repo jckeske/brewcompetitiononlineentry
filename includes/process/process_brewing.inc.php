@@ -73,6 +73,26 @@ if ((isset($_SERVER['HTTP_REFERER'])) && ((isset($_SESSION['loginUsername'])) &&
 		exit();
 	}
 
+	// Check if the user has reached the limit of entries for the judging table that
+	// holds the style. When editing, the entry itself is not counted.
+	$table_limit = FALSE;
+
+	if ((isset($row_limits['prefsUserTableLimit'])) && (!empty($row_limits['prefsUserTableLimit']))) {
+		if (($action == "add") || (($action == "edit") && ($_POST['brewStyle'] != $_POST['brewEditStyle']))) {
+			$table_limit = limit_table(sterilize($_POST['brewStyle']),$row_limits['prefsUserTableLimit'],sterilize($_POST['brewBrewerID']),(($action == "edit") ? $id : 0));
+		}
+	}
+
+	if (($table_limit) && ($row_user['userLevel'] == 2)) {
+		$_SESSION['table_limit_name'] = $table_limit['name'];
+		$_SESSION['table_limit_number'] = $row_limits['prefsUserTableLimit'];
+		$insertGoTo = $base_url."index.php?section=list&msg=19";
+		$insertGoTo = prep_redirect_link($insertGoTo);
+		$redirect_go_to = sprintf("Location: %s", $insertGoTo);
+		header($redirect_go_to);
+		exit();
+	}
+
 	if (!$process_allowed_entries) {
 		session_unset();
 		session_destroy();

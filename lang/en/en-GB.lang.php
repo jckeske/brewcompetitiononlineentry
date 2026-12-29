@@ -2336,6 +2336,10 @@ $label_redemption_history = "Redemption History";
 $label_apply_voucher = "Apply Voucher Credit";
 $voucher_text_004 = "Do you wish to apply a voucher credit for this entry: %s?";
 $label_pay_with_stripe = "Pay with Stripe";
+$brew_text_066 = "[disabled - entry limit reached for %s]"; // missing punctuation intentional; %s is the table name
+$header_text_120 = "You have reached the limit of %1\$s entries for the %2\$s table."; // 1 = limit, 2 = table name
+$header_text_121 = "Your entry was not saved.";
+$label_entry_limit_table = "Per Table Entry Limit";
 
 
 /**

@@ -2339,6 +2339,10 @@ $label_redemption_history = "Histórico de Resgates";
 $label_apply_voucher = "Aplicar Crédito do Voucher";
 $voucher_text_004 = "Deseja aplicar um crédito de voucher a esta inscrição: %s?";
 $label_pay_with_stripe = "Pague com Stripe";
+$brew_text_066 = "[desativado - limite de amostras alcançado para %s]"; // missing punctuation intentional; %s is the table name
+$header_text_120 = "Você alcançou o limite de %1\$s amostras para a mesa %2\$s."; // 1 = limit, 2 = table name
+$header_text_121 = "Sua amostra não foi salva.";
+$label_entry_limit_table = "Limite de Amostras por Mesa";
 
 
 /**

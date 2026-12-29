@@ -5178,6 +5178,169 @@ function limit_subcategory($style,$pref_num,$pref_exception_sub_num,$pref_except
 	return $limit_reached;
 }
 
+/**
+ * Index the styles that have been assigned to judging tables so that a style
+ * (category and subcategory) can be mapped to the table that holds it.
+ *
+ * @return array 'keys' = table style candidates keyed by GROUP|NUM,
+ *               'names' = table names keyed by table id
+ */
+
+function table_styles_index() {
+
+	require(CONFIG.'config.php');
+	$db_conn = new MysqliDb($connection);
+
+	$return = array('keys' => array(), 'names' => array());
+
+	$rows_tables = $db_conn->rawQuery(sprintf("SELECT id, tableName, tableStyles FROM `%s` ORDER BY id", $prefix."judging_tables"));
+
+	// Which table owns each style id (the first table wins)
+	$style_table = array();
+	if (is_array($rows_tables)) foreach ($rows_tables as $row_table) {
+		$return['names'][$row_table['id']] = $row_table['tableName'];
+		foreach (explode(",", (string) $row_table['tableStyles']) as $style_id) {
+			$style_id = (int) trim($style_id);
+			if (($style_id > 0) && (!isset($style_table[$style_id]))) $style_table[$style_id] = $row_table['id'];
+		}
+	}
+
+	if (!empty($style_table)) {
+
+		// Several style sets can share a category and subcategory, so keep
+		// every table style under its key along with the set it belongs to.
+		$rows_styles = $db_conn->rawQuery(sprintf("SELECT id, brewStyleGroup, brewStyleNum, brewStyleVersion, brewStyleOwn FROM `%s` WHERE id IN (%s) ORDER BY id", $prefix."styles", implode(",", array_keys($style_table))));
+		if (is_array($rows_styles)) foreach ($rows_styles as $row_style) {
+			$return['keys'][table_style_key($row_style['brewStyleGroup'], $row_style['brewStyleNum'])][] = array(
+				'table' => $style_table[$row_style['id']],
+				'version' => (string) $row_style['brewStyleVersion'],
+				'custom' => ($row_style['brewStyleOwn'] == "custom")
+			);
+		}
+
+	}
+
+	return $return;
+
+}
+
+// Numeric categories are compared by value so that "1" and "01" are the same style
+function table_style_key($style_group, $style_num) {
+	$style_group = trim((string) $style_group);
+	if (preg_match("/^[[:digit:]]+$/", $style_group)) $style_group = (string) (int) $style_group;
+	return strtoupper($style_group."|".trim((string) $style_num));
+}
+
+/**
+ * Find the judging table that holds a style.
+ *
+ * @param $style_group = Style category, e.g., brewCategorySort or brewStyleGroup
+ * @param $style_num = Style subcategory, e.g., brewSubCategory or brewStyleNum
+ * @param $table_styles = Array returned by table_styles_index()
+ * @param $style_set = The competition's style set (prefsStyleSet)
+ * @return The table's id or NULL if the style is not at a table
+ */
+
+function table_for_style($style_group, $style_num, $table_styles, $style_set) {
+
+	$key = table_style_key($style_group, $style_num);
+	if (!isset($table_styles['keys'][$key])) return NULL;
+
+	// Prefer the table style from the style's own style set (same
+	// cascade as process_judging_flight_check.inc.php) or a custom style
+	$first_character = mb_substr((string) $style_group, 0, 1);
+	$wanted = array((string) $style_set);
+	if ($style_set == "BJCP2025") $wanted = array(($first_character == "C") ? "BJCP2025" : "BJCP2021");
+	elseif ($style_set == "BJCP2026") {
+		if ($first_character == "M") $wanted = array("BJCP2026");
+		elseif ($first_character == "C") $wanted = array("BJCP2025");
+		else $wanted = array("BJCP2021");
+	}
+	elseif ($style_set == "AABC2025") $wanted = array("AABC2025", "AABC2022");
+
+	$table_id = NULL;
+	foreach ($table_styles['keys'][$key] as $candidate) {
+		if (($candidate['custom']) || (in_array($candidate['version'], $wanted, TRUE))) { $table_id = $candidate['table']; break; }
+	}
+
+	if ($table_id === NULL) {
+		// No style of the current set at any table - fall back to the first table
+		foreach ($table_styles['keys'][$key] as $candidate) {
+			if (($table_id === NULL) || ($candidate['table'] < $table_id)) $table_id = $candidate['table'];
+		}
+	}
+
+	return $table_id;
+
+}
+
+/**
+ * Count a participant's entries at each judging table. Like the sub-style
+ * limit, only entries where the participant is the brewer are counted.
+ *
+ * @param $uid = The participant's user id (brewBrewerID)
+ * @param $table_styles = Array returned by table_styles_index()
+ * @param $exclude_entry_id = Entry to leave out, e.g., the entry being edited
+ * @return array Number of entries keyed by table id
+ */
+
+function user_table_entry_counts($uid, $table_styles, $exclude_entry_id = 0) {
+
+	require(CONFIG.'config.php');
+	$db_conn = new MysqliDb($connection);
+
+	$counts = array();
+	if (empty($table_styles['keys'])) return $counts;
+
+	$db_conn->where('brewBrewerID', $uid);
+	$rows_entries = $db_conn->get($prefix."brewing", null, "id, brewCategorySort, brewSubCategory");
+
+	if (is_array($rows_entries)) foreach ($rows_entries as $row_entry) {
+		if ((!empty($exclude_entry_id)) && ($row_entry['id'] == $exclude_entry_id)) continue;
+		$table_id = table_for_style($row_entry['brewCategorySort'], $row_entry['brewSubCategory'], $table_styles, $_SESSION['prefsStyleSet']);
+		if ($table_id === NULL) continue;
+		if (!isset($counts[$table_id])) $counts[$table_id] = 0;
+		$counts[$table_id]++;
+	}
+
+	return $counts;
+
+}
+
+/**
+ * Check whether a participant has reached the per table entry limit for the
+ * table that holds a style. Styles that are not at a table are not limited.
+ *
+ * @param $style = Style category and subcategory number, e.g., 21-A
+ * @param $pref_num = Table limit number from preferences
+ * @param $uid = The participant's user id (brewBrewerID)
+ * @param $exclude_entry_id = Entry to leave out, e.g., the entry being edited
+ * @return FALSE if the limit has not been reached; if reached, an array
+ *         with the table's id and name
+ */
+
+function limit_table($style, $pref_num, $uid, $exclude_entry_id = 0) {
+
+	if ((empty($pref_num)) || (!is_numeric($pref_num))) return FALSE;
+
+	$style_break = explode("-", $style);
+	if (!isset($style_break[1])) return FALSE;
+
+	$table_styles = table_styles_index();
+	$table_id = table_for_style($style_break[0], $style_break[1], $table_styles, $_SESSION['prefsStyleSet']);
+	if ($table_id === NULL) return FALSE;
+
+	$counts = user_table_entry_counts($uid, $table_styles, $exclude_entry_id);
+
+	if ((isset($counts[$table_id])) && ($counts[$table_id] >= $pref_num)) return array(
+		'id' => $table_id,
+		'name' => $table_styles['names'][$table_id]
+	);
+
+	return FALSE;
+
+}
+
 function user_check($user_name) {
 
 	require(CONFIG.'config.php');

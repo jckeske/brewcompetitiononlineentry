@@ -2351,6 +2351,10 @@ $label_redemption_history = "Historial de Redenciones";
 $label_apply_voucher = "Aplicar Crédito de Vale";
 $voucher_text_004 = "¿Desea aplicar un crédito de vale a esta inscripción: %s?";
 $label_pay_with_stripe = "Pagar con Stripe";
+$brew_text_066 = "[desactivado - límite de entradas alcanzado para %s]"; // missing punctuation intentional; %s is the table name
+$header_text_120 = "Has alcanzado el límite de %1\$s entradas para la mesa %2\$s."; // 1 = limit, 2 = table name
+$header_text_121 = "Tu entrada no fue guardada.";
+$label_entry_limit_table = "Límite de Entradas por Mesa";
 
 
 /**

@@ -2307,9 +2307,22 @@ if ((strpos($section, "step") === FALSE) && ($row_style_type)) {
         </div>
     </div>
 </div>
+<div class="form-group">
+    <label for="prefsUserTableLimit" class="col-lg-2 col-md-3 col-sm-4 col-xs-12 control-label">Per Participant Table Entry Limit</label>
+    <div class="col-lg-6 col-md-6 col-sm-8 col-xs-12">
+    <select class="selectpicker" name="prefsUserTableLimit" id="prefsUserTableLimit" data-size="10">
+        <option value="" <?php if (empty($row_limits['prefsUserTableLimit'])) echo "SELECTED"; ?>></option>
+        <?php for ($i=1; $i <= 25; $i++) { ?>
+        <option value="<?php echo $i; ?>" <?php if ((isset($row_limits['prefsUserTableLimit'])) && ($row_limits['prefsUserTableLimit'] == $i)) echo "SELECTED"; ?>><?php echo $i; ?></option>
+        <?php } ?>
+    </select>
+    <div class="help-block">Limit of entries that each participant can enter into the styles assigned to a single judging table. Useful when tables are defined before entries are accepted and serve as award categories. Applies along with the sub-style limit above; styles that are not assigned to a table are not affected. Leave blank if no limit.</div>
+    </div>
+</div>
 <?php } else { ?>
 <input type="hidden" name="prefsUserSubCatLimit" value="">
 <input type="hidden" name="prefsUSCLExLimit" value="">
+<input type="hidden" name="prefsUserTableLimit" value="">
 <?php } ?>
 
 <?php } // end if ($action == "entries") ?>

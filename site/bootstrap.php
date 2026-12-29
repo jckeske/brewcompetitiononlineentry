@@ -249,6 +249,7 @@ if ($setup_success) {
 				'prefsUserSubCatLimit' => NULL,
 				'prefsUSCLEx' => NULL,
 				'prefsUSCLExLimit' => NULL,
+				'prefsUserTableLimit' => NULL,
 				'prefsPayToPrint' => 'N',
 				'prefsHideRecipe' => 'Y',
 				'prefsUseMods' => 'N',

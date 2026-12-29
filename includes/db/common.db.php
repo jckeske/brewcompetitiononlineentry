@@ -391,6 +391,9 @@ if ((check_update("prefsShowBestBrewer", $prefix."preferences")) && ($section !=
 	// These will be called on every page load instead of being stored in a session variable
 
 	$cols = array("prefsStyleSet", "prefsEntryLimit", "prefsUserEntryLimit", "prefsSpecialCharLimit", "prefsUserSubCatLimit", "prefsUSCLEx", "prefsUSCLExLimit", "prefsEntryLimitPaid", "prefsShowBestBrewer", "prefsShowBestClub", "prefsUserEntryLimitDates");
+	// Added after the 3.3.0 release. All preferences columns are loaded into the session,
+	// so only ask for the column if the update script has already added it.
+	if (array_key_exists("prefsUserTableLimit", $_SESSION)) $cols[] = "prefsUserTableLimit";
 	$db_conn->where ("id", 1);
 	$row_limits = $db_conn->getOne ($prefix."preferences", null, $cols);
 	$totalRows_limits = $db_conn->count;

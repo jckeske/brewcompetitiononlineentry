@@ -925,16 +925,16 @@ echo $header1_4;
 echo $page_info4;
 echo "</div>";
 
-// Display Entry Limits
-echo "<div class=\"reveal-element\">";
-echo $header1_5;
-echo $page_info5;
-echo "</div>";
-
 // Display Payment Info
 echo "<div class=\"reveal-element\">";
 echo $header1_6;
 echo $page_info6;
+echo "</div>";
+
+// Display Entry Limits
+echo "<div class=\"reveal-element\">";
+echo $header1_5;
+echo $page_info5;
 echo "</div>";
 
 // Display Rules if winners displays on the home page

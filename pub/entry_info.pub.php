@@ -223,7 +223,7 @@ if ($show_entries) {
 			
 		}
 
-		if ((!empty($row_limits['prefsUserEntryLimit'])) || (!empty($row_limits['prefsUserSubCatLimit'])) || (!empty($row_limits['prefsUSCLExLimit'])) || ($incremental)) {
+		if ((!empty($row_limits['prefsUserEntryLimit'])) || (!empty($row_limits['prefsUserSubCatLimit'])) || (!empty($row_limits['prefsUSCLExLimit'])) || (!empty($row_limits['prefsUserTableLimit'])) || ($incremental)) {
 			
 			$anchor_links[] = $label_entry_per_entrant;
 			$anchor_name = str_replace(" ", "-", $label_entry_per_entrant);
@@ -290,6 +290,14 @@ if ($show_entries) {
 
 				$page_info5 .= "<dl class=\"row\">";
 				if (!empty($row_limits['prefsUserSubCatLimit'])) $page_info5 .= sprintf("<dt class=\"col-7 col-md-4 col-lg-3\">%s:</dt><dd class=\"col-5 col-md-8 col-lg-9\">%s</dd>", $label_entry_limit_substyle, $row_limits['prefsUserSubCatLimit']);
+				$page_info5 .= "</dl>";
+
+			}
+
+			if (!empty($row_limits['prefsUserTableLimit'])) {
+
+				$page_info5 .= "<dl class=\"row\">";
+				$page_info5 .= sprintf("<dt class=\"col-7 col-md-4 col-lg-3\">%s:</dt><dd class=\"col-5 col-md-8 col-lg-9\">%s</dd>", $label_entry_limit_table, $row_limits['prefsUserTableLimit']);
 				$page_info5 .= "</dl>";
 
 			}

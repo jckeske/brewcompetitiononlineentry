@@ -133,6 +133,18 @@ $styles_dropdown_count = 0;
 $styles_disabled_count = 0;
 $style_types_warning = 0;
 
+// Per participant table entry limit: count the participant's entries at each
+// judging table once. When editing, the entry itself is not counted.
+$table_limit_styles = array();
+$table_limit_counts = array();
+
+if ((isset($row_limits['prefsUserTableLimit'])) && (!empty($row_limits['prefsUserTableLimit']))) {
+	if (($_SESSION['userLevel'] <= 1) && ($bid != "default")) $table_limit_uid = $bid;
+	else $table_limit_uid = $_SESSION['user_id'];
+	$table_limit_styles = table_styles_index();
+	$table_limit_counts = user_table_entry_counts($table_limit_uid,$table_limit_styles,(($action == "edit") ? $id : 0));
+}
+
 foreach ($rows_styles as $row_styles) {
 
 	if (array_key_exists($row_styles['id'], $styles_selected)) {
@@ -145,18 +157,31 @@ foreach ($rows_styles as $row_styles) {
 		if (($_SESSION['userLevel'] <= 1) && ($bid != "default")) $subcat_limit = limit_subcategory($style_value,$user_subcat_limit,$user_subcat_limit_exception,$row_limits['prefsUSCLEx'],$bid);
 		else $subcat_limit = limit_subcategory($style_value,$user_subcat_limit,$user_subcat_limit_exception,$row_limits['prefsUSCLEx'],$_SESSION['user_id']);
 
+		// Has the participant reached the limit for the table that holds this style?
+		$table_limit = FALSE;
+		$table_limit_name = "";
+
+		if (!empty($table_limit_counts)) {
+			$table_limit_id = table_for_style($row_styles['brewStyleGroup'],$row_styles['brewStyleNum'],$table_limit_styles,$_SESSION['prefsStyleSet']);
+			if (($table_limit_id !== NULL) && (isset($table_limit_counts[$table_limit_id])) && ($table_limit_counts[$table_limit_id] >= $row_limits['prefsUserTableLimit'])) {
+				$table_limit = TRUE;
+				$table_limit_name = $table_limit_styles['names'][$table_limit_id];
+			}
+		}
+
 		// Build selected/disabled variable
 		$selected_disabled = "";
 		$selected = "";
 		
 		if ($action == "edit") {
 			if ($row_styles['brewStyleGroup'].$row_styles['brewStyleNum'] == $row_log['brewCategorySort'].$row_log['brewSubCategory']) $selected_disabled = "SELECTED";
-			if (($row_styles['brewStyleGroup'].$row_styles['brewStyleNum'] != $row_log['brewCategorySort'].$row_log['brewSubCategory']) && ($subcat_limit)) $selected_disabled = "DISABLED";
+			if (($row_styles['brewStyleGroup'].$row_styles['brewStyleNum'] != $row_log['brewCategorySort'].$row_log['brewSubCategory']) && (($subcat_limit) || ($table_limit))) $selected_disabled = "DISABLED";
 			$styles_disabled_count++;
 		}
 		
 		if ((isset($row_styles['brewStyleAtLimit'])) && ($row_styles['brewStyleAtLimit'] == 1) && ($_SESSION['userLevel'] > 1)) $selected_disabled = "DISABLED";
 		elseif (($remaining_entries > 0) && (!$disable_fields) && ($subcat_limit)) $selected_disabled = "DISABLED";
+		elseif (($remaining_entries > 0) && (!$disable_fields) && ($table_limit)) $selected_disabled = "DISABLED";
 		elseif ($disable_fields) $selected_disabled = "DISABLED";
 		elseif (!empty($style_type_limits)) {
 			
@@ -190,7 +215,8 @@ foreach ($rows_styles as $row_styles) {
 		if ($row_styles['brewStyleStrength'] == 1) $selection .= " &diams;";
 		if ($row_styles['brewStyleCarb'] == 1) $selection .= " &clubs;";
 		if ($row_styles['brewStyleSweet'] == 1) $selection .= " &hearts;";
-		if ($selected_disabled == "DISABLED") $selection .= " ".$brew_text_003;
+		if (($selected_disabled == "DISABLED") && ($table_limit) && (!$subcat_limit)) $selection .= " ".sprintf($brew_text_066,h($table_limit_name));
+		elseif ($selected_disabled == "DISABLED") $selection .= " ".$brew_text_003;
 
 		if (!empty($row_styles['brewStyleGroup'])) {
 			$styles_dropdown .= "<option value=\"".$style_value."\"";

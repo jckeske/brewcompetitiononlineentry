@@ -624,6 +624,18 @@ document.addEventListener("submit", function(event) {
     var first_invalid = login_form.querySelector(":invalid");
     if (first_invalid) first_invalid.focus();
 }, true);
+
+// Reset password: a result belongs to the address it was checked for, so remove it
+// as soon as the address changes. The Verify and Clear buttons are shown on keyup
+// only; pass on changes made without the keyboard, such as a paste or autofill.
+document.addEventListener("input", function(event) {
+    if ((!event.target) || (event.target.id !== "forgot-user-name")) return;
+    ["forgot-user-name-status", "security-question-response-status"].forEach(function(status_id) {
+        var status = document.getElementById(status_id);
+        if (status) status.innerHTML = "";
+    });
+    if (window.jQuery) jQuery(event.target).trigger("keyup");
+});
 </script>
 
 <div class="modal fade" id="forgot-modal" data-bs-backdrop="static" data-bs-keyboard="false" aria-hidden="true" aria-labelledby="login-modal-label2" tabindex="-1">

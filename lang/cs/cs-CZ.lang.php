@@ -2273,6 +2273,10 @@ $label_redemption_history = "Historie Uplatnění";
 $label_apply_voucher = "Uplatnit Kredit Poukazu";
 $voucher_text_004 = "Chcete uplatnit kredit poukazu pro tento příspěvek: %s?";
 $label_pay_with_stripe = "Uhradit přes Stripe";
+$brew_text_066 = "[vypnuto - dosažen limit počtu přihlášek pro %s]"; // missing punctuation intentional; %s is the table name
+$header_text_120 = "Dosáhli jste limitu %1\$s přihlášek pro stůl %2\$s."; // 1 = limit, 2 = table name
+$header_text_121 = "Vaše přihláška nebyla uložena.";
+$label_entry_limit_table = "Limit Přihlášek na Stůl";
 
 
 /**

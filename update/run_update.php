@@ -6278,6 +6278,16 @@ if (!check_update("prefsTransFeeFixed", $prefix."preferences")) {
 	}
 }
 
+if (!check_update("prefsUserTableLimit", $prefix."preferences")) {
+	$sql = sprintf("ALTER TABLE `%s` ADD `prefsUserTableLimit` VARCHAR(4) NULL DEFAULT NULL COMMENT 'Numeric limit of entries for each user per judging table' AFTER `prefsUSCLExLimit`;", $prefix."preferences");
+	$db_conn->rawQuery($sql);
+	if ($db_conn->getLastErrno() === 0) $v3300_update .= "<li>Added the per participant table entry limit preference.</li>";
+	else {
+		$v3300_update .= "<li class=\"text-danger\">Per participant table entry limit preference NOT added.</li>";
+		$error_count++;
+	}
+}
+
 if (!$setup_running) $v3300_update .= "</ul>";
 
 $this_update_version_block = $versions['3.3.0.0'];

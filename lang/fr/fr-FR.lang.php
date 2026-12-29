@@ -2353,6 +2353,10 @@ $label_redemption_history = "Historique des Échanges";
 $label_apply_voucher = "Appliquer un Crédit de Bon";
 $voucher_text_004 = "Souhaitez-vous appliquer un crédit de bon à cette inscription : %s ?";
 $label_pay_with_stripe = "Payer avec Stripe";
+$brew_text_066 = "[désactivé - limite de participation atteinte pour %s]"; // missing punctuation intentional; %s is the table name
+$header_text_120 = "Vous avez atteint la limite de %1\$s participations pour la table %2\$s."; // 1 = limit, 2 = table name
+$header_text_121 = "Votre participation n'a pas été enregistrée.";
+$label_entry_limit_table = "Limite de Participation par Table";
 
 
 /**

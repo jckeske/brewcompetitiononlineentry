@@ -2334,6 +2334,10 @@ $label_redemption_history = "Beváltási Előzmények";
 $label_apply_voucher = "Kupon Kredit Alkalmazása";
 $voucher_text_004 = "Szeretné alkalmazni a kupon kreditet ehhez a bejegyzéshez: %s?";
 $label_pay_with_stripe = "Fizetés Stripe-pal";
+$brew_text_066 = "[letiltva - nevezési limit elérve: %s]"; // missing punctuation intentional; %s is the table name
+$header_text_120 = "Elérte a(z) %2\$s asztal %1\$s nevezéses limitjét."; // 1 = limit, 2 = table name
+$header_text_121 = "A nevezés nem lett elmentve.";
+$label_entry_limit_table = "Asztalonkénti Nevezési Limit";
 
 
 /**

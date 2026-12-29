@@ -353,6 +353,7 @@ if ((isset($_SERVER['HTTP_REFERER'])) && (((isset($_SESSION['loginUsername'])) &
 				'prefsUserSubCatLimit' => blank_to_null(sterilize($_POST['prefsUserSubCatLimit'])),
 				'prefsUSCLExLimit' => blank_to_null(sterilize($_POST['prefsUSCLExLimit'])),
 				'prefsUSCLEx' => blank_to_null($prefsUSCLEx),
+				'prefsUserTableLimit' => blank_to_null(sterilize($_POST['prefsUserTableLimit'] ?? '')),
 				'prefsUserEntryLimitDates' => blank_to_null($prefsUserEntryLimitDates),
 				'prefsStyleLimits' => blank_to_null($prefsStyleLimits) 
 			);

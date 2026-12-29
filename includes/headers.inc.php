@@ -268,6 +268,9 @@ switch($section) {
 		// alone, leaving the alert box with its icon but blank text.
 		elseif ($msg == "17") $output = sprintf("<strong>%s</strong>",h($_SESSION['voucher_message'] ?? ''));
 		elseif ($msg == "18") $output = sprintf("<strong>%s</strong>",h(implode(" ", $_SESSION['voucher_errors'] ?? array())));
+		// Per participant table entry limit - names the table and the limit, so,
+		// like 17/18, the specifics are read from the session.
+		elseif ($msg == "19") $output = sprintf("<strong>%s</strong> %s",sprintf($header_text_120,h($_SESSION['table_limit_number'] ?? ''),h($_SESSION['table_limit_name'] ?? '')),$header_text_121);
 		else $output = "";
 	break;
 

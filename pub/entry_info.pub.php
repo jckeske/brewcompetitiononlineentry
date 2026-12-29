@@ -300,6 +300,49 @@ if ($show_entries) {
 				$page_info5 .= sprintf("<dt class=\"col-7 col-md-4 col-lg-3\">%s:</dt><dd class=\"col-5 col-md-8 col-lg-9\">%s</dd>", $label_entry_limit_table, $row_limits['prefsUserTableLimit']);
 				$page_info5 .= "</dl>";
 
+				// List the tables and their styles so entrants can see which styles share the limit
+				$db_conn->orderBy("tableNumber", "ASC");
+				$db_conn->orderBy("tableName", "ASC");
+				$rows_limit_tables = $db_conn->get($prefix."judging_tables", null, "tableName,tableStyles");
+
+				$entry_limit_tables = "";
+
+				if (is_array($rows_limit_tables)) foreach ($rows_limit_tables as $row_limit_table) {
+
+					$limit_table_style_ids = array_filter(array_map('intval', explode(",", (string) $row_limit_table['tableStyles'])));
+					if (empty($limit_table_style_ids)) continue;
+
+					$db_conn->where("id", $limit_table_style_ids, "IN");
+					$db_conn->orderBy("brewStyleGroup", "ASC");
+					$db_conn->orderBy("brewStyleNum", "ASC");
+					$rows_limit_table_styles = $db_conn->get($styles_db_table, null, "brewStyle,brewStyleGroup,brewStyleNum");
+
+					$limit_table_styles = "<ul class=\"list-inline m-0 p-0\">";
+
+					if (is_array($rows_limit_table_styles)) foreach ($rows_limit_table_styles as $row_limit_table_style) {
+						$limit_table_styles .= "<li class=\"list-inline-item\">";
+						$limit_table_styles .= $row_limit_table_style['brewStyle'];
+						$limit_table_styles .= "<span class=\"fw-light ms-1\">(".style_number_const($row_limit_table_style['brewStyleGroup'],$row_limit_table_style['brewStyleNum'],$_SESSION['style_set_display_separator'],0).")</span>";
+						$limit_table_styles .= "</li>";
+					}
+
+					$limit_table_styles .= "</ul>";
+
+					$entry_limit_tables .= sprintf("<tr><td>%s</td><td>%s</td></tr>",h($row_limit_table['tableName']),$limit_table_styles);
+
+				}
+
+				if (!empty($entry_limit_tables)) {
+					$page_info5 .= "<table class='table table-bordered border-dark-subtle'>";
+					$page_info5 .= "<thead class='table-dark'>";
+					$page_info5 .= sprintf("<tr><th width='%s'>%s</th><th>%s %s</th></tr>","30%",$label_table,$_SESSION['style_set_short_name'],$label_admin_styles);
+					$page_info5 .= "</thead>";
+					$page_info5 .= "<tbody>";
+					$page_info5 .= $entry_limit_tables;
+					$page_info5 .= "</tbody>";
+					$page_info5 .= "</table>";
+				}
+
 			}
 
 			if ((!empty($row_limits['prefsUSCLExLimit'])) && (!empty($row_limits['prefsUSCLEx']))) {

@@ -577,6 +577,7 @@ if (ENABLE_MARKDOWN) {
       </div>
       <div class="modal-body">
         <form id="login-form" class="needs-validation" method="post" action="<?php echo $sign_in_post_action; ?>" novalidate>
+            <div id="login-error" class="alert alert-danger d-none" role="alert"></div>
             <?php echo $sign_in_card_body; ?>
             <div class="d-grid gap-2 mx-auto mb-4">
               <button id="login-button" class="btn btn-lg btn-success" type="submit"><?php echo $label_log_in; ?><i class="fas fa-sign-in-alt ps-2"></i></button>
@@ -615,14 +616,63 @@ if (ENABLE_MARKDOWN) {
 // An incomplete log in form shows what is missing in the form itself. Stopping the
 // event here keeps the page-wide form handlers from showing the "working" overlay
 // and from opening the required info dialog on top of the log in dialog.
+//
+// A complete form is sent in the background, so that a wrong password or a locked
+// account is reported in the dialog, which stays open with the address still in it.
+// If the background request itself fails, the form is posted the ordinary way.
 document.addEventListener("submit", function(event) {
     var login_form = document.getElementById("login-form");
-    if ((!login_form) || (event.target !== login_form) || (login_form.checkValidity())) return;
+    if ((!login_form) || (event.target !== login_form)) return;
+    var login_error = document.getElementById("login-error");
+
+    if (!login_form.checkValidity()) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (login_error) login_error.classList.add("d-none");
+        login_form.classList.add("was-validated");
+        var first_invalid = login_form.querySelector(":invalid");
+        if (first_invalid) first_invalid.focus();
+        return;
+    }
+
+    if ((!window.fetch) || (!window.FormData) || (!login_error)) return;
+
     event.preventDefault();
     event.stopPropagation();
-    login_form.classList.add("was-validated");
-    var first_invalid = login_form.querySelector(":invalid");
-    if (first_invalid) first_invalid.focus();
+    if (login_form.getAttribute("data-busy")) return;
+    login_form.setAttribute("data-busy", "1");
+
+    var login_button = document.getElementById("login-button");
+    var login_password = document.getElementById("login-password");
+    var login_data = new FormData(login_form);
+    login_data.append("login_ajax", "1");
+    if (login_button) login_button.disabled = true;
+    login_error.classList.add("d-none");
+
+    fetch(login_form.action, { method: "POST", body: login_data, credentials: "same-origin", headers: { "Accept": "application/json" } })
+    .then(function(response) {
+        if (!response.ok) throw new Error("Log in request failed");
+        return response.json();
+    })
+    .then(function(result) {
+        if (result.ok) {
+            window.location.href = result.location;
+            return;
+        }
+        login_form.removeAttribute("data-busy");
+        if (login_button) login_button.disabled = false;
+        login_form.classList.remove("was-validated");
+        login_error.innerHTML = result.message;
+        login_error.classList.remove("d-none");
+        if (login_password) {
+            login_password.value = "";
+            login_password.focus();
+        }
+    })
+    .catch(function() {
+        // Native submit: skips this handler and posts the form as before.
+        login_form.submit();
+    });
 }, true);
 
 // Reset password: a result belongs to the address it was checked for, so remove it

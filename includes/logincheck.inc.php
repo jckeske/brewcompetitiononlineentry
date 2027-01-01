@@ -17,10 +17,28 @@ $loginUsername = normalize_email_username($_POST['loginUsername']);
 $entered_password = (string) $_POST['loginPassword'];
 $location = $base_url."index.php?section=login";
 
+/**
+ * The log in dialog posts in the background (login_ajax) so that it can stay open and
+ * show a failed attempt in place. Those requests get a JSON answer instead of a redirect;
+ * the checks, the lockout and the fail2ban hook below are the same either way.
+ */
+$login_ajax = isset($_POST['login_ajax']);
+
+function login_respond($login_ajax, $location, $message = "") {
+	if ($login_ajax) {
+		if (ob_get_length()) ob_clean();
+		header('Content-Type: application/json; charset=utf-8');
+		echo json_encode(array("ok" => ($message === ""), "location" => $location, "message" => $message));
+	}
+	else header(sprintf("Location: %s", $location));
+	exit();
+}
+
+$login_failed_message = sprintf("<strong>%s</strong> %s", $header_text_032, $header_text_033);
+
 if (strlen($entered_password) > 72) {
 	session_destroy();
-	header(sprintf("Location: %s", $base_url."index.php?msg=11"));
-	exit;
+	login_respond($login_ajax, $base_url."index.php?msg=11", $login_failed_message);
 }
 
 $db_conn->where('user_name', $loginUsername);
@@ -67,8 +85,7 @@ if ($account_locked) {
 	session_destroy();
 	// Works with standard fail2ban apache-auth module to prevent Brute Force login attempts
 	trigger_error('user authentication failure', E_USER_WARNING);
-	header(sprintf("Location: %s", $base_url."index.php?msg=24"));
-	exit();
+	login_respond($login_ajax, $base_url."index.php?msg=24", sprintf("<strong>%s</strong> %s", $header_text_117, sprintf($header_text_118, (int) ceil(LOGIN_LOCKOUT_WINDOW_SECONDS / 60))));
 }
 
 /**
@@ -152,6 +169,5 @@ else {
 }
 
 // Relocate
-header(sprintf("Location: %s", $location, true));
-exit();
+login_respond($login_ajax, $location, (($check == 1) ? "" : $login_failed_message));
 ?>
